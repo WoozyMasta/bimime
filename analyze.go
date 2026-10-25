@@ -52,6 +52,7 @@ func Analyze(name string, prefix []byte, profile Profile) Result {
 // makePlan resolves path evidence and the budgets needed for one classification.
 func makePlan(name string, profile Profile) analysisPlan {
 	validateProfile(profile)
+
 	path, hasPath := detectByPathRecord(name)
 	plan := analysisPlan{path: path, hasPath: hasPath, profile: profile}
 
@@ -74,6 +75,7 @@ func makePlan(name string, profile Profile) analysisPlan {
 
 		plan.verifierPrefix = builtinRegistry.verifierRequiredPrefix[path.typ.ID]
 		plan.requiredPrefix = max(plan.requiredPrefix, plan.verifierPrefix)
+
 		for _, refinement := range builtinRegistry.pathPatternRefinements {
 			if refinement.scope != probeRefine || path.typ.ID != refinement.pathType {
 				continue
@@ -81,6 +83,7 @@ func makePlan(name string, profile Profile) analysisPlan {
 
 			plan.requiredPrefix = max(plan.requiredPrefix, refinement.requiredPrefix)
 			plan.pattern, plan.hasPattern = builtinRegistry.byID[string(refinement.targetType)]
+
 			break
 		}
 	}
@@ -111,6 +114,7 @@ func analyzePlanned(plan analysisPlan, prefix []byte) Result {
 		if !hasPath {
 			result.Relation = RelationUnknown
 		}
+
 		return result
 	}
 
@@ -122,18 +126,21 @@ func analyzePlanned(plan analysisPlan, prefix []byte) Result {
 		contentRecord, hasContent := detectNormalProbeRecord(prefix, pathRecord.typ.ID)
 		contentEvidenceRecord := contentRecord
 		contentSource := ContentSourceMagic
+
 		if hasContent {
 			contentRecord = specializeRAPRecordForExtension(contentRecord, string(pathRecord.typ.ID))
 			if contentRecord.typ.Family != pathRecord.typ.Family {
 				hasContent = false
 			}
 		}
+
 		if hasContent {
 			result.ByContent = contentEvidenceRecord.typ.ID
 			result.ContentSource = contentSource
 		}
 
 		resolveEvidence(&result, pathRecord, hasPath, contentRecord, hasContent)
+
 		return result
 	}
 
@@ -141,6 +148,7 @@ func analyzePlanned(plan analysisPlan, prefix []byte) Result {
 	if hasPath && !hasContent {
 		contentRecord, contentSource, hasContent = detectVerifyRecord(prefix, pathRecord.typ.ID)
 	}
+
 	if hasPath && !hasContent {
 		if plan.hasPattern && matchRecordPatterns(plan.pattern, prefix) {
 			contentRecord = plan.pattern
@@ -148,6 +156,7 @@ func analyzePlanned(plan analysisPlan, prefix []byte) Result {
 			contentSource = ContentSourcePattern
 		}
 	}
+
 	contentEvidenceRecord := contentRecord
 	if hasPath && hasContent {
 		contentRecord = specializeRAPRecordForExtension(contentRecord, string(pathRecord.typ.ID))
@@ -157,6 +166,7 @@ func analyzePlanned(plan analysisPlan, prefix []byte) Result {
 		result.ByContent = contentEvidenceRecord.typ.ID
 		result.ContentSource = contentSource
 	}
+
 	resolveEvidence(&result, pathRecord, hasPath, contentRecord, hasContent)
 
 	if plan.profile == ProfileThorough && hasPath && !hasContent {
@@ -179,9 +189,11 @@ func Probe(name string, prefix []byte) Result {
 func AnalyzeReader(name string, reader io.Reader, profile Profile) (Result, error) {
 	plan := makePlan(name, profile)
 	required := plan.requiredPrefix
+
 	if required == 0 {
 		return analyzePlanned(plan, nil), nil
 	}
+
 	if reader == nil {
 		return Result{}, ErrNilReader
 	}
@@ -199,6 +211,7 @@ func AnalyzeReader(name string, reader io.Reader, profile Profile) (Result, erro
 func AnalyzeFile(path string, profile Profile) (Result, error) {
 	plan := makePlan(path, profile)
 	required := plan.requiredPrefix
+
 	if required == 0 {
 		return analyzePlanned(plan, nil), nil
 	}
@@ -207,6 +220,7 @@ func AnalyzeFile(path string, profile Profile) (Result, error) {
 	if err != nil {
 		return Result{}, fmt.Errorf("open file: %w", err)
 	}
+
 	defer func() { _ = file.Close() }()
 
 	prefix, err := readPrefix(file, required)
@@ -233,6 +247,7 @@ func readPrefix(reader io.Reader, limit int) ([]byte, error) {
 	for read < limit {
 		n, err := reader.Read(buf[read:])
 		read += n
+
 		if err != nil {
 			if err == io.EOF {
 				return buf[:read], nil
@@ -286,9 +301,11 @@ func containsFoldASCII(data []byte, literal string) bool {
 	for offset := 0; offset <= limit; {
 		lower := bytes.IndexByte(data[offset:limit+1], first)
 		upper := -1
+
 		if first >= 'a' && first <= 'z' {
 			upper = bytes.IndexByte(data[offset:limit+1], first-('a'-'A'))
 		}
+
 		if lower < 0 && upper < 0 {
 			return false
 		}
@@ -296,12 +313,15 @@ func containsFoldASCII(data []byte, literal string) bool {
 		if lower < 0 || upper >= 0 && upper < lower {
 			lower = upper
 		}
+
 		offset += lower
 
 		matched := true
+
 		for index := 1; index < len(literal); index++ {
 			if foldASCII(data[offset+index]) != foldASCII(literal[index]) {
 				matched = false
+
 				break
 			}
 		}
@@ -357,6 +377,7 @@ func resolveEvidence(
 		} else {
 			result.Type = contentRecord.typ.ID
 		}
+
 		result.Relation = RelationRefined
 
 	case pathRecord.typ.Family == contentRecord.typ.Family:

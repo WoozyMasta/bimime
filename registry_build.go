@@ -66,6 +66,7 @@ func mustBuildRegistry(
 	if err != nil {
 		panic(fmt.Errorf("bimime: invalid built-in registry: %w", err))
 	}
+
 	return registry
 }
 
@@ -111,6 +112,7 @@ func buildRegistry(
 	for key, targetID := range contextual {
 		registry.contextualRefinements[key] = targetID
 	}
+
 	for index, capability := range structuredProbes {
 		capability.targets = append([]structuredProbeTarget(nil), capability.targets...)
 		registry.structuredProbeCapabilities[index] = capability
@@ -119,29 +121,38 @@ func buildRegistry(
 	for index := range registry.records {
 		record := registry.records[index]
 		id := lowerKey(strings.TrimSpace(string(record.typ.ID)))
+
 		if id == "" {
 			return compiledRegistry{}, registryErrorf("record %d has an empty type id", index)
 		}
+
 		if id == string(UnknownID) {
 			return compiledRegistry{}, registryErrorf("type id %q is reserved", id)
 		}
+
 		if _, exists := registry.byID[id]; exists {
 			return compiledRegistry{}, registryErrorf("duplicate type id %q", id)
 		}
 
 		record.typ.ID = TypeID(id)
 		family := lowerKey(strings.TrimSpace(string(record.typ.Family)))
+
 		if family == "" {
 			family = id
 		}
 
 		record.typ.Family = FamilyID(family)
 		traits := record.typ.Traits & (TraitText | TraitBinary)
+
 		if traits != TraitText && traits != TraitBinary {
 			return compiledRegistry{}, registryErrorf("type %q must declare exactly one text/binary trait", id)
 		}
+
 		if utf8Len(record.typ.ShortDescription) > maxShortDescriptionLen {
-			return compiledRegistry{}, registryErrorf("type %q short description exceeds %d runes", id, maxShortDescriptionLen)
+			return compiledRegistry{}, registryErrorf(
+				"type %q short description exceeds %d runes",
+				id, maxShortDescriptionLen,
+			)
 		}
 
 		record.typ.Extensions = append([]string(nil), record.typ.Extensions...)
@@ -153,6 +164,7 @@ func buildRegistry(
 			if ext == "" {
 				return compiledRegistry{}, registryErrorf("type %q has empty extension at index %d", id, extensionIndex)
 			}
+
 			if _, exists := registry.byExtension[ext]; exists {
 				return compiledRegistry{}, registryErrorf("duplicate extension %q", ext)
 			}
@@ -162,13 +174,20 @@ func buildRegistry(
 		}
 
 		if len(record.magic) > 0 && record.magicScope != probeDiscover && record.magicScope != probeVerify {
-			return compiledRegistry{}, registryErrorf("type %q has invalid static probe scope %d", id, record.magicScope)
+			return compiledRegistry{}, registryErrorf(
+				"type %q has invalid static probe scope %d",
+				id, record.magicScope,
+			)
 		}
 
 		for signatureIndex, signature := range record.magic {
 			if len(signature) == 0 {
-				return compiledRegistry{}, registryErrorf("type %q has empty magic signature at index %d", id, signatureIndex)
+				return compiledRegistry{}, registryErrorf(
+					"type %q has empty magic signature at index %d",
+					id, signatureIndex,
+				)
 			}
+
 			if len(signature) > thoroughPrefixSize {
 				return compiledRegistry{}, registryErrorf("type %q magic signature exceeds probe bound", id)
 			}
@@ -178,6 +197,7 @@ func buildRegistry(
 	for index := range registry.records {
 		registry.records[index].typ.Extensions = append([]string(nil), registry.records[index].typ.Extensions...)
 		registry.byID[string(registry.records[index].typ.ID)] = registry.records[index]
+
 		for _, extension := range registry.records[index].typ.Extensions {
 			registry.byExtension[extension] = registry.records[index]
 		}
@@ -193,6 +213,7 @@ func buildRegistry(
 	}
 
 	var err error
+
 	registry.fileNames, err = compileFileKeys(fileNames, registry.byID, "filename")
 	if err != nil {
 		return compiledRegistry{}, err
@@ -209,6 +230,7 @@ func buildRegistry(
 			registry.thoroughPrefix = max(registry.thoroughPrefix, len(match.signature))
 		}
 	}
+
 	for _, capability := range registry.structuredProbeCapabilities {
 		if capability.scope == probeDiscover {
 			registry.thoroughPrefix = max(registry.thoroughPrefix, capability.requiredPrefix)
@@ -218,6 +240,7 @@ func buildRegistry(
 	if err := validateMagicIndex(registry.magic); err != nil {
 		return compiledRegistry{}, err
 	}
+
 	if err := validateStructuredProbeCapabilities(registry); err != nil {
 		return compiledRegistry{}, err
 	}
@@ -230,6 +253,7 @@ func buildRegistry(
 	); err != nil {
 		return compiledRegistry{}, err
 	}
+
 	registry.verifierRequiredPrefix = compileVerifierRequiredPrefixes(registry)
 
 	return registry, nil
@@ -240,6 +264,7 @@ func compileVerifierRequiredPrefixes(
 	registry compiledRegistry,
 ) map[TypeID]int {
 	familyPrefixes := make(map[FamilyID]int)
+
 	for _, record := range registry.records {
 		for _, signature := range record.magic {
 			familyPrefixes[record.typ.Family] = max(familyPrefixes[record.typ.Family], len(signature))
@@ -256,6 +281,7 @@ func compileVerifierRequiredPrefixes(
 	for key := range registry.contextualRefinements {
 		pathRecord, pathOK := registry.byID[string(key.pathType)]
 		contentRecord, contentOK := registry.byID[string(key.contentType)]
+
 		if !pathOK || !contentOK {
 			continue
 		}
@@ -306,6 +332,7 @@ func validateStructuredProbeCapabilities(registry compiledRegistry) error {
 			if _, exists := registry.byID[string(target.typeID)]; !exists {
 				return registryErrorf("structured probe %d references unknown type %q", capability.kind, target.typeID)
 			}
+
 			if _, exists := seenTargets[target.typeID]; exists {
 				return registryErrorf("structured probe %d repeats type %q", capability.kind, target.typeID)
 			}
@@ -345,9 +372,11 @@ func compileFileKeys(
 		if key == "" || typeID == "" {
 			return nil, registryErrorf("empty %s rule or type id", kind)
 		}
+
 		if _, ok := byID[typeID]; !ok {
 			return nil, registryErrorf("%s rule %q references unknown type %q", kind, key, typeID)
 		}
+
 		if _, exists := compiled[key]; exists {
 			return nil, registryErrorf("duplicate normalized %s rule %q", kind, key)
 		}
@@ -370,6 +399,7 @@ func compileFileRules(
 		rule.prefix = lowerKey(strings.TrimSpace(rule.prefix))
 		rule.suffix = lowerKey(strings.TrimSpace(rule.suffix))
 		rule.typeID = lowerKey(strings.TrimSpace(rule.typeID))
+
 		if (rule.prefix == "" && rule.suffix == "") || rule.typeID == "" {
 			return nil, registryErrorf("empty filename rule or type id")
 		}
@@ -389,6 +419,7 @@ func compileFileRules(
 		}
 
 		seen[key] = struct{}{}
+
 		compiled = append(compiled, rule)
 	}
 
@@ -397,20 +428,26 @@ func compileFileRules(
 			if a.prefix != "" {
 				return -1
 			}
+
 			return 1
 		}
+
 		if len(a.prefix) > len(b.prefix) {
 			return -1
 		}
+
 		if len(a.prefix) < len(b.prefix) {
 			return 1
 		}
+
 		if len(a.suffix) > len(b.suffix) {
 			return -1
 		}
+
 		if len(a.suffix) < len(b.suffix) {
 			return 1
 		}
+
 		if order := strings.Compare(a.prefix, b.prefix); order != 0 {
 			return order
 		}
@@ -448,6 +485,7 @@ func validateRefinements(
 		if !ok {
 			return registryErrorf("contextual refinement references unknown path type %q", key.pathType)
 		}
+
 		if _, ok := registry.byID[string(key.contentType)]; !ok {
 			return registryErrorf("contextual refinement references unknown content type %q", key.contentType)
 		}
@@ -473,6 +511,7 @@ func validateRefinements(
 		if refinement.scope != probeRefine {
 			return registryErrorf("path-pattern refinement has invalid scope %d", refinement.scope)
 		}
+
 		if refinement.requiredPrefix < 1 || refinement.requiredPrefix > semanticPrefixSize {
 			return registryErrorf(
 				"path-pattern refinement has invalid prefix requirement %d",
@@ -484,13 +523,16 @@ func validateRefinements(
 		if !ok {
 			return registryErrorf("path-pattern refinement references unknown path type %q", refinement.pathType)
 		}
+
 		targetRecord, ok := registry.byID[string(refinement.targetType)]
 		if !ok {
 			return registryErrorf("path-pattern refinement references unknown target type %q", refinement.targetType)
 		}
+
 		if len(targetRecord.contentPatterns) == 0 {
 			return registryErrorf("path-pattern target %q has no content pattern", refinement.targetType)
 		}
+
 		if pathRecord.typ.Family != targetRecord.typ.Family || pathRecord.specificity >= targetRecord.specificity {
 			return registryErrorf(
 				"path-pattern target %q is not a more specific member of family %q",
@@ -503,6 +545,7 @@ func validateRefinements(
 		if capability.scope != probeRefine {
 			return registryErrorf("normal probe for %q has invalid scope %d", capability.pathType, capability.scope)
 		}
+
 		pathRecord, ok := registry.byID[string(capability.pathType)]
 		if !ok {
 			return registryErrorf("normal probe references unknown path type %q", capability.pathType)
@@ -529,8 +572,12 @@ func validateRefinements(
 		for _, contentType := range capability.contentTypes {
 			contentRecord, ok := registry.byID[string(contentType)]
 			if !ok {
-				return registryErrorf("normal probe for %q references unknown content type %q", capability.pathType, contentType)
+				return registryErrorf(
+					"normal probe for %q references unknown content type %q",
+					capability.pathType, contentType,
+				)
 			}
+
 			if len(contentRecord.magic) == 0 {
 				return registryErrorf("normal probe content type %q has no static signature", contentType)
 			}
@@ -552,11 +599,13 @@ func validateRefinements(
 
 			seenContentTypes[contentType] = struct{}{}
 			refinedRecord := contentRecord
+
 			if targetID, exists := contextual[contextualRefinementKey{
 				pathType: capability.pathType, contentType: contentType,
 			}]; exists {
 				refinedRecord = registry.byID[string(targetID)]
 			}
+
 			if refinedRecord.typ.Family != pathRecord.typ.Family ||
 				refinedRecord.specificity <= pathRecord.specificity {
 				return registryErrorf(

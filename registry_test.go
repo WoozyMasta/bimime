@@ -15,6 +15,7 @@ func TestProbeContentDetectors(t *testing.T) {
 	edds := make([]byte, 136)
 	copy(edds[:4], []byte("DDS "))
 	copy(edds[128:132], []byte("COPY"))
+
 	edds[132] = 4
 
 	modernEDDS := make([]byte, 40)
@@ -58,10 +59,12 @@ func TestProbeContentDetectors(t *testing.T) {
 		testCase := testCase
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
+
 			result := Probe("", testCase.data)
 			if result.Type != testCase.want {
 				t.Fatalf("Probe type = %q, want %q; result=%+v", result.Type, testCase.want, result)
 			}
+
 			if result.ByContent != testCase.want {
 				t.Fatalf("Probe content evidence = %q, want %q", result.ByContent, testCase.want)
 			}
@@ -97,7 +100,13 @@ func TestWeakSignaturesRequirePathContext(t *testing.T) {
 	}{
 		{name: "PAA", path: "texture.paa", prefix: []byte{1, 255}, want: "image.paa", wantSource: ContentSourceMagic},
 		{name: "BMP", path: "image.bmp", prefix: []byte("BM"), want: "image.bmp", wantSource: ContentSourceMagic},
-		{name: "MP3 frame", path: "track.mp3", prefix: []byte{0xFF, 0xFB, 0x90, 0x64}, want: "audio.mp3", wantSource: ContentSourceStructure},
+		{
+			name:       "MP3 frame",
+			path:       "track.mp3",
+			prefix:     []byte{0xFF, 0xFB, 0x90, 0x64},
+			want:       "audio.mp3",
+			wantSource: ContentSourceStructure,
+		},
 	}
 
 	for _, testCase := range testCases {
@@ -150,6 +159,7 @@ func TestAnalyzePathMappings(t *testing.T) {
 		testCase := testCase
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
+
 			if got := Analyze(testCase.name, nil, ProfileFast).Type; got != testCase.want {
 				t.Fatalf("Analyze(%q) = %q, want %q", testCase.name, got, testCase.want)
 			}
@@ -195,6 +205,7 @@ func TestContextualRAPRefinements(t *testing.T) {
 		testCase := testCase
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
+
 			result := Probe(testCase.name, []byte{0, 'r', 'a', 'P'})
 			if result.Type != testCase.want || result.ByPath != testCase.wantPath ||
 				result.ByContent != "bi.rap" || result.Relation != testCase.wantRelation {
@@ -211,17 +222,21 @@ func TestRegistryCopiesAndMetadata(t *testing.T) {
 	if !ok || typ.ID != "bi.rap" || !typ.Has(TraitBinary) {
 		t.Fatalf("Lookup(bi.rap) = %+v, %v", typ, ok)
 	}
+
 	typ.Extensions[0] = "changed"
 	again, _ := Lookup("bi.rap")
+
 	if again.Extensions[0] != "rap" {
 		t.Fatal("Lookup must return an independent extension slice")
 	}
 
 	registry := Registry()
 	registry[0].Extensions[0] = "changed"
+
 	if got, _ := Lookup("bi.rap"); got.Extensions[0] != "rap" {
 		t.Fatal("Registry must return independent extension slices")
 	}
+
 	for _, record := range builtinRegistry.records {
 		traits := record.typ.Traits & (TraitText | TraitBinary)
 		if traits != TraitText && traits != TraitBinary {
@@ -278,9 +293,11 @@ func TestRegistryFormatTraits(t *testing.T) {
 			if !ok {
 				t.Fatalf("Lookup(%q) did not find a registry type", testCase.typeID)
 			}
+
 			if got := typ.Traits & testCase.want; got != testCase.want {
 				t.Fatalf("traits for %q = %#x, missing %#x", testCase.typeID, typ.Traits, testCase.want&^got)
 			}
+
 			if got := typ.Traits & testCase.avoid; got != 0 {
 				t.Fatalf("traits for %q = %#x, unexpectedly has %#x", testCase.typeID, typ.Traits, got)
 			}
@@ -294,6 +311,7 @@ func TestStructuredProbeCapabilities(t *testing.T) {
 	if builtinRegistry.thoroughPrefix != thoroughPrefixSize {
 		t.Fatalf("compiled thorough prefix = %d, want %d", builtinRegistry.thoroughPrefix, thoroughPrefixSize)
 	}
+
 	if err := validateStructuredProbeCapabilities(builtinRegistry); err != nil {
 		t.Fatalf("validate structured probes: %v", err)
 	}
@@ -302,6 +320,7 @@ func TestStructuredProbeCapabilities(t *testing.T) {
 		if capability.requiredPrefix < 1 || capability.requiredPrefix > thoroughPrefixSize {
 			t.Errorf("probe %d prefix requirement = %d, outside bounds", capability.kind, capability.requiredPrefix)
 		}
+
 		for _, target := range capability.targets {
 			if _, ok := Lookup(target.typeID); !ok {
 				t.Errorf("probe %d references unregistered type %q", capability.kind, target.typeID)
@@ -366,11 +385,17 @@ func TestRegistryThoroughPrefixExcludesVerifyOnlyProbes(t *testing.T) {
 	}
 
 	if registry.thoroughPrefix != len(discoveryRecord.magic[0]) {
-		t.Fatalf("thorough prefix = %d, want discovery prefix %d", registry.thoroughPrefix, len(discoveryRecord.magic[0]))
+		t.Fatalf(
+			"thorough prefix = %d, want discovery prefix %d",
+			registry.thoroughPrefix,
+			len(discoveryRecord.magic[0]),
+		)
 	}
+
 	if got := registry.verifierRequiredPrefix[pathRecord.typ.ID]; got != 32 {
 		t.Fatalf("path verifier prefix = %d, want 32", got)
 	}
+
 	if got := registry.verifierRequiredPrefix[staticVerifierRecord.typ.ID]; got != 64 {
 		t.Fatalf("static verifier prefix = %d, want 64", got)
 	}
@@ -440,6 +465,7 @@ func TestStructuredProbeEvidenceSource(t *testing.T) {
 		testCase := testCase
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
+
 			result := Probe("", testCase.data)
 			if result.ByContent != testCase.want || result.ContentSource != ContentSourceStructure {
 				t.Fatalf("Probe result = %+v, want structured evidence for %q", result, testCase.want)
@@ -509,6 +535,7 @@ func TestBuildRegistryRejectsInvalidDefinitions(t *testing.T) {
 		testCase := testCase
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
+
 			_, err := buildRegistry(testCase.definitions, testCase.fileNames, nil, nil, nil, nil, nil)
 			if err == nil || !errors.Is(err, errInvalidRegistry) {
 				t.Fatalf("buildRegistry error = %v, want invalid registry error", err)
@@ -600,6 +627,7 @@ func TestBuildRegistryRejectsInvalidNormalProbes(t *testing.T) {
 		testCase := testCase
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
+
 			_, err := buildRegistry(
 				[]registryRecord{pathRecord, testCase.content},
 				nil,

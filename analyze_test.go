@@ -108,11 +108,13 @@ func (noProgressReader) Read([]byte) (int, error) {
 func (reader *intermittentReader) Read(buffer []byte) (int, error) {
 	if reader.zeroReads < 2 {
 		reader.zeroReads++
+
 		return 0, nil
 	}
 
 	n := copy(buffer, reader.data)
 	reader.data = reader.data[n:]
+
 	if len(reader.data) == 0 {
 		return n, io.EOF
 	}
@@ -144,6 +146,7 @@ func TestRequiredPrefixProfiles(t *testing.T) {
 		testCase := testCase
 		t.Run(testCase.name+"/"+string(rune('0'+testCase.profile)), func(t *testing.T) {
 			t.Parallel()
+
 			if got := RequiredPrefix(testCase.name, testCase.profile); got != testCase.want {
 				t.Fatalf("RequiredPrefix(%q, %d) = %d, want %d", testCase.name, testCase.profile, got, testCase.want)
 			}
@@ -156,6 +159,7 @@ func TestAnalyzeHonorsProfileAndRelations(t *testing.T) {
 
 	png := []byte{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A}
 	fast := Analyze("script.sqf", png, ProfileFast)
+
 	if fast.Type != "text.sqf" || fast.Relation != RelationPathOnly {
 		t.Fatalf("fast result = %+v, want path-only SQF", fast)
 	}
@@ -176,6 +180,7 @@ func TestAnalyzeHonorsProfileAndRelations(t *testing.T) {
 		thorough.ByContent != "image.png" || thorough.Relation != RelationConflict {
 		t.Fatalf("thorough result = %+v, want SQF/PNG conflict", thorough)
 	}
+
 	if !thorough.Has(FlagIncomplete) {
 		t.Fatal("short thorough prefix must be marked incomplete")
 	}
@@ -201,6 +206,7 @@ func TestAnalyzePatternRefinement(t *testing.T) {
 		result.Relation != RelationRefined {
 		t.Fatalf("result = %+v, want model config refinement", result)
 	}
+
 	if !result.Has(FlagIncomplete) {
 		t.Fatal("short pattern sample must be marked incomplete")
 	}
@@ -241,13 +247,19 @@ func TestAnalyzeHonorsRequiredPrefixBudget(t *testing.T) {
 	copy(prefix[4500:], []byte("class CfgModels"))
 
 	direct := Analyze(name, prefix, ProfileThorough)
+
 	fromReader, err := AnalyzeReader(name, bytes.NewReader(prefix), ProfileThorough)
 	if err != nil {
 		t.Fatalf("AnalyzeReader: %v", err)
 	}
+
 	if direct != fromReader {
-		t.Fatalf("Analyze=%+v, AnalyzeReader=%+v; want equal results within the %d-byte budget", direct, fromReader, required)
+		t.Fatalf(
+			"Analyze=%+v, AnalyzeReader=%+v; want equal results within the %d-byte budget",
+			direct, fromReader, required,
+		)
 	}
+
 	if direct.Type != "text.cfg" || direct.ByContent != "" || direct.Has(FlagIncomplete) {
 		t.Fatalf("Analyze result = %+v, want complete path-only config within the prefix budget", direct)
 	}
@@ -257,10 +269,12 @@ func TestAnalyzeReaderBoundsAndNoProgress(t *testing.T) {
 	t.Parallel()
 
 	reader := &countingReader{data: []byte("ODOL extra bytes")}
+
 	result, err := AnalyzeReader("model.p3d", reader, ProfileNormal)
 	if err != nil {
 		t.Fatalf("AnalyzeReader: %v", err)
 	}
+
 	if reader.offset != 4 || result.Type != "bi.p3d.odol" {
 		t.Fatalf("read %d bytes, result %+v; want 4 bytes and ODOL", reader.offset, result)
 	}
@@ -269,9 +283,11 @@ func TestAnalyzeReaderBoundsAndNoProgress(t *testing.T) {
 	if _, err := AnalyzeReader("script.sqf", unused, ProfileNormal); err != nil {
 		t.Fatalf("AnalyzeReader without planned read: %v", err)
 	}
+
 	if unused.calls != 0 {
 		t.Fatalf("reader calls = %d, want 0", unused.calls)
 	}
+
 	if _, err := AnalyzeReader("script.sqf", nil, ProfileNormal); err != nil {
 		t.Fatalf("nil reader with zero requirement: %v", err)
 	}
@@ -288,6 +304,7 @@ func TestAnalyzeReaderShortInputAndFileFastPath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("short reader: %v", err)
 	}
+
 	if result.Type != "bi.p3d" || !result.Has(FlagIncomplete) {
 		t.Fatalf("short result = %+v, want incomplete generic P3D", result)
 	}
@@ -296,6 +313,7 @@ func TestAnalyzeReaderShortInputAndFileFastPath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("zero-read file fast path: %v", err)
 	}
+
 	if result.Type != "image.png" || result.RequiredPrefix != 0 {
 		t.Fatalf("file fast-path result = %+v", result)
 	}
@@ -305,12 +323,17 @@ func TestAnalyzeReaderOneByteReads(t *testing.T) {
 	t.Parallel()
 
 	reader := &oneByteReader{data: []byte("ODOL trailing data")}
+
 	result, err := AnalyzeReader("model.p3d", reader, ProfileNormal)
 	if err != nil {
 		t.Fatalf("AnalyzeReader: %v", err)
 	}
+
 	if result.Type != "bi.p3d.odol" || reader.calls != 4 || string(reader.data) != " trailing data" {
-		t.Fatalf("result = %+v, calls = %d, remaining = %q; want ODOL after four one-byte reads", result, reader.calls, reader.data)
+		t.Fatalf(
+			"result = %+v, calls = %d, remaining = %q; want ODOL after four one-byte reads",
+			result, reader.calls, reader.data,
+		)
 	}
 }
 
@@ -334,6 +357,7 @@ func TestAnalyzeReaderEOFBehavior(t *testing.T) {
 			if err != nil {
 				t.Fatalf("AnalyzeReader: %v", err)
 			}
+
 			if result.Type != "bi.p3d" || !result.Has(FlagIncomplete) {
 				t.Fatalf("result = %+v, want incomplete generic P3D", result)
 			}
@@ -347,6 +371,7 @@ func TestAnalyzeReaderReturnsErrorAfterPartialData(t *testing.T) {
 	readErr := errors.New("partial read failure")
 	reader := &partialErrorReader{data: []byte("OD"), err: readErr}
 	_, err := AnalyzeReader("model.p3d", reader, ProfileNormal)
+
 	if !errors.Is(err, readErr) {
 		t.Fatalf("AnalyzeReader error = %v, want partial read failure", err)
 	}
@@ -356,10 +381,12 @@ func TestAnalyzeReaderFastSkipsRead(t *testing.T) {
 	t.Parallel()
 
 	reader := &countingReader{data: []byte("ODOL")}
+
 	result, err := AnalyzeReader("model.p3d", reader, ProfileFast)
 	if err != nil {
 		t.Fatalf("AnalyzeReader: %v", err)
 	}
+
 	if reader.calls != 0 || result.Type != "bi.p3d" || result.RequiredPrefix != 0 {
 		t.Fatalf("reader calls = %d, result = %+v; want no reads and path-only P3D", reader.calls, result)
 	}
@@ -369,10 +396,12 @@ func TestAnalyzeReaderIntermittentNoProgress(t *testing.T) {
 	t.Parallel()
 
 	reader := &intermittentReader{data: []byte("ODOL")}
+
 	result, err := AnalyzeReader("model.p3d", reader, ProfileNormal)
 	if err != nil {
 		t.Fatalf("AnalyzeReader: %v", err)
 	}
+
 	if result.Type != "bi.p3d.odol" || reader.zeroReads != 2 {
 		t.Fatalf("result = %+v, zero reads = %d; want ODOL and two zero reads", result, reader.zeroReads)
 	}
@@ -381,10 +410,15 @@ func TestAnalyzeReaderIntermittentNoProgress(t *testing.T) {
 func TestAnalyzeReaderExpectedContentMissing(t *testing.T) {
 	t.Parallel()
 
-	result, err := AnalyzeReader("texture.png", strings.NewReader(strings.Repeat("x", thoroughPrefixSize)), ProfileThorough)
+	result, err := AnalyzeReader(
+		"texture.png",
+		strings.NewReader(strings.Repeat("x", thoroughPrefixSize)),
+		ProfileThorough,
+	)
 	if err != nil {
 		t.Fatalf("AnalyzeReader: %v", err)
 	}
+
 	if result.Type != "image.png" || result.Relation != RelationPathOnly ||
 		!result.Has(FlagExpectedContentMissing) || result.Has(FlagIncomplete) {
 		t.Fatalf("result = %+v, want complete PNG path evidence with missing content", result)
@@ -396,6 +430,7 @@ func TestAnalyzeExpectedContentMissingUsesVerifierPrefix(t *testing.T) {
 
 	prefix := []byte("12345678")
 	result := Analyze("x.png", prefix, ProfileThorough)
+
 	if result.RequiredPrefix != thoroughPrefixSize || !result.Has(FlagIncomplete) ||
 		!result.Has(FlagExpectedContentMissing) {
 		t.Fatalf("8-byte PNG result = %+v, want incomplete and missing expected content", result)
@@ -431,6 +466,7 @@ func TestStructuredVerifierUsesTargetPrefix(t *testing.T) {
 
 			prefix := bytes.Repeat([]byte{'x'}, testCase.verifySize)
 			result := Analyze(testCase.name, prefix, ProfileThorough)
+
 			if result.RequiredPrefix != thoroughPrefixSize || !result.Has(FlagIncomplete) ||
 				!result.Has(FlagExpectedContentMissing) {
 				t.Fatalf("result with %d bytes = %+v, want target verifier rejection", len(prefix), result)
@@ -438,8 +474,12 @@ func TestStructuredVerifierUsesTargetPrefix(t *testing.T) {
 
 			shortPrefix := prefix[:len(prefix)-1]
 			short := Analyze(testCase.name, shortPrefix, ProfileThorough)
+
 			if !short.Has(FlagIncomplete) || short.Has(FlagExpectedContentMissing) {
-				t.Fatalf("result with %d bytes = %+v, want no rejection before target verifier is complete", len(shortPrefix), short)
+				t.Fatalf(
+					"result with %d bytes = %+v, want no rejection before target verifier is complete",
+					len(shortPrefix), short,
+				)
 			}
 		})
 	}
@@ -449,6 +489,7 @@ func TestOptionalPatternRefinementDoesNotRequireContent(t *testing.T) {
 	t.Parallel()
 
 	prefix := bytes.Repeat([]byte{'x'}, semanticPrefixSize)
+
 	for _, name := range []string{"foo.cfg", "foo.xml", "model.cfg", "ceproject-config.xml"} {
 		name := name
 		t.Run(name, func(t *testing.T) {
@@ -466,6 +507,7 @@ func TestAnalyzeReaderAndFileMatchAnalyze(t *testing.T) {
 	t.Parallel()
 
 	data := []byte("ODOL")
+
 	readerResult, err := AnalyzeReader("model.p3d", strings.NewReader(string(data)), ProfileNormal)
 	if err != nil {
 		t.Fatalf("AnalyzeReader: %v", err)
@@ -475,6 +517,7 @@ func TestAnalyzeReaderAndFileMatchAnalyze(t *testing.T) {
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatalf("write test file: %v", err)
 	}
+
 	fileResult, err := AnalyzeFile(path, ProfileNormal)
 	if err != nil {
 		t.Fatalf("AnalyzeFile: %v", err)
@@ -492,12 +535,15 @@ func TestAnalyzePreservesPathSpacesAndSeparators(t *testing.T) {
 	if got := Analyze("dir\\Texture.PNG", nil, ProfileFast).Type; got != "image.png" {
 		t.Fatalf("Windows-style path type = %q, want image.png", got)
 	}
+
 	if got := Analyze("dir/Texture.PNG", nil, ProfileFast).Type; got != "image.png" {
 		t.Fatalf("slash path type = %q, want image.png", got)
 	}
+
 	if got := Analyze("Texture.PNG ", nil, ProfileFast).Type; got != UnknownID {
 		t.Fatalf("space-suffixed name type = %q, want unknown", got)
 	}
+
 	if got := Analyze(" config.cpp", nil, ProfileFast).Type; got != "bi.config.rv.cpp" {
 		t.Fatalf("space-prefixed config type = %q, want extension mapping", got)
 	}
@@ -511,5 +557,6 @@ func TestAnalyzeRejectsInvalidProfile(t *testing.T) {
 			t.Fatal("invalid profile must panic")
 		}
 	}()
+
 	Analyze("x.png", nil, Profile(255))
 }

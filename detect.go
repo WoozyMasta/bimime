@@ -240,6 +240,7 @@ func normalizeRegistryRecords(records []registryRecord) []registryRecord {
 		if out[i].typ.Family == "" {
 			out[i].typ.Family = FamilyID(out[i].typ.ID)
 		}
+
 		out[i].typ.ShortDescription = normalizeShortDescription(
 			out[i].typ.ShortDescription,
 			out[i].typ.Description,
@@ -255,9 +256,11 @@ func normalizeShortDescription(shortDescription string, description string) stri
 	if shortDescription == "" {
 		shortDescription = strings.TrimSpace(description)
 	}
+
 	if shortDescription == "" {
 		return ""
 	}
+
 	if utf8.RuneCountInString(shortDescription) <= maxShortDescriptionLen {
 		return shortDescription
 	}
@@ -273,9 +276,11 @@ func normalizeShortDescription(shortDescription string, description string) stri
 	if len(runes) <= maxShortDescriptionLen {
 		return shortDescription
 	}
+
 	if maxShortDescriptionLen <= 1 {
 		return string(runes[:maxShortDescriptionLen])
 	}
+
 	if maxShortDescriptionLen <= 3 {
 		return string(runes[:maxShortDescriptionLen])
 	}
@@ -303,6 +308,7 @@ func detectByPathRecordWithExtension(path string, extension string) (registryRec
 		if rule.prefix != "" && !strings.HasPrefix(fileName, rule.prefix) {
 			continue
 		}
+
 		if rule.suffix != "" && !strings.HasSuffix(fileName, rule.suffix) {
 			continue
 		}
@@ -339,6 +345,7 @@ func fileNameKey(path string) string {
 	}
 
 	start := baseIndex(path)
+
 	return lowerKey(path[start:])
 }
 
@@ -372,6 +379,7 @@ func detectByMagicRecord(prefix []byte) (registryRecord, ContentSource, bool) {
 		if len(prefix) < len(signature.signature) {
 			continue
 		}
+
 		if !slices.Equal(prefix[:len(signature.signature)], signature.signature) {
 			continue
 		}
@@ -495,6 +503,7 @@ func detectFORMFamilyTypeID(prefix []byte) (string, bool) {
 	if len(prefix) < 12 {
 		return "", false
 	}
+
 	if prefix[0] != 'F' || prefix[1] != 'O' || prefix[2] != 'R' || prefix[3] != 'M' {
 		return "", false
 	}
@@ -519,6 +528,7 @@ func detectFORMFamilyTypeID(prefix []byte) (string, bool) {
 		if len(prefix) < 16 {
 			return "", false
 		}
+
 		if prefix[12] == 'S' && prefix[13] == 'E' && prefix[14] == 'T' {
 			return "bi.animation.anm", true
 		}
@@ -532,6 +542,7 @@ func detectRIFFFamilyTypeID(prefix []byte) (string, bool) {
 	if len(prefix) < 12 {
 		return "", false
 	}
+
 	if prefix[0] != 'R' || prefix[1] != 'I' || prefix[2] != 'F' || prefix[3] != 'F' {
 		return "", false
 	}
@@ -552,6 +563,7 @@ func detectMP4TypeID(prefix []byte) (string, bool) {
 	if len(prefix) < 12 {
 		return "", false
 	}
+
 	if prefix[4] != 'f' || prefix[5] != 't' || prefix[6] != 'y' || prefix[7] != 'p' {
 		return "", false
 	}
@@ -581,6 +593,7 @@ func detectMP3TypeID(prefix []byte) (string, bool) {
 	if len(prefix) < 4 {
 		return "", false
 	}
+
 	if prefix[0] != 0xFF || (prefix[1]&0xE0) != 0xE0 {
 		return "", false
 	}
@@ -602,6 +615,7 @@ func detectDDSFamilyTypeID(prefix []byte) (string, bool) {
 	if len(prefix) < 4 {
 		return "", false
 	}
+
 	if prefix[0] != 'D' || prefix[1] != 'D' || prefix[2] != 'S' || prefix[3] != ' ' {
 		return "", false
 	}
@@ -616,8 +630,11 @@ func detectDDSFamilyTypeID(prefix []byte) (string, bool) {
 // isEDDSPrefix reports positive EDDS markers without treating their absence as DDS proof.
 func isEDDSPrefix(prefix []byte) bool {
 	// DDS magic and the header fields place Reserved1[1] at bytes 36 through 39.
-	const reserved1SecondOffset = 36
-	const reserved1SecondEnd = reserved1SecondOffset + 4
+	const (
+		reserved1SecondOffset = 36
+		reserved1SecondEnd    = reserved1SecondOffset + 4
+	)
+
 	if len(prefix) >= reserved1SecondEnd &&
 		binary.LittleEndian.Uint32(prefix[reserved1SecondOffset:reserved1SecondEnd]) == eddsEnfusionMarker {
 		return true
@@ -633,6 +650,7 @@ func isEDDSPrefix(prefix []byte) bool {
 	}
 
 	size := binary.LittleEndian.Uint32(prefix[offset+4 : offset+8])
+
 	return size <= 0x7FFFFFFF
 }
 
@@ -641,15 +659,18 @@ func eddsBlockTableOffset(prefix []byte) (int, bool) {
 	if len(prefix) < 4 {
 		return 0, false
 	}
+
 	if prefix[0] != 'D' || prefix[1] != 'D' || prefix[2] != 'S' || prefix[3] != ' ' {
 		return 0, false
 	}
+
 	if len(prefix) < 88 {
 		return 0, false
 	}
 
 	if prefix[84] == 'D' && prefix[85] == 'X' && prefix[86] == '1' && prefix[87] == '0' {
 		const offsetDX10 = 4 + 124 + 20 // DDS magic + header + DX10 header.
+
 		if len(prefix) < offsetDX10+8 {
 			return 0, false
 		}
@@ -658,6 +679,7 @@ func eddsBlockTableOffset(prefix []byte) (int, bool) {
 	}
 
 	const offset = 4 + 124 // DDS magic + header.
+
 	if len(prefix) < offset+8 {
 		return 0, false
 	}
@@ -674,6 +696,7 @@ func isEddsBlockMagic(data []byte) bool {
 	if data[0] == 'C' && data[1] == 'O' && data[2] == 'P' && data[3] == 'Y' {
 		return true
 	}
+
 	if data[0] == 'L' && data[1] == 'Z' && data[2] == '4' && data[3] == ' ' {
 		return true
 	}
@@ -689,9 +712,11 @@ func extensionKey(path string) string {
 
 	start := baseIndex(path)
 	dot := -1
+
 	for i := len(path) - 1; i >= start; i-- {
 		if path[i] == '.' {
 			dot = i
+
 			break
 		}
 	}
@@ -723,13 +748,16 @@ func lowerKey(value string) string {
 
 	hasUpper := false
 	hasNonASCII := false
+
 	for i := 0; i < len(value); i++ {
 		b := value[i]
 		if b >= 'A' && b <= 'Z' {
 			hasUpper = true
 		}
+
 		if b >= utf8.RuneSelf {
 			hasNonASCII = true
+
 			break
 		}
 	}
@@ -737,6 +765,7 @@ func lowerKey(value string) string {
 	if !hasUpper && !hasNonASCII {
 		return value
 	}
+
 	if hasNonASCII {
 		return strings.ToLower(value)
 	}
@@ -754,6 +783,7 @@ func lowerKey(value string) string {
 // buildMagicIndex flattens and sorts signatures by descending length.
 func buildMagicIndex(records []registryRecord) []magicMatch {
 	flat := make([]magicMatch, 0, 32)
+
 	for _, record := range records {
 		if len(record.magic) == 0 {
 			continue
@@ -766,6 +796,7 @@ func buildMagicIndex(records []registryRecord) []magicMatch {
 
 			copied := make([]byte, len(signature))
 			copy(copied, signature)
+
 			flat = append(flat, magicMatch{
 				signature: copied,
 				typeID:    strings.ToLower(string(record.typ.ID)),
@@ -778,6 +809,7 @@ func buildMagicIndex(records []registryRecord) []magicMatch {
 		if len(a.signature) > len(b.signature) {
 			return -1
 		}
+
 		if len(a.signature) < len(b.signature) {
 			return 1
 		}

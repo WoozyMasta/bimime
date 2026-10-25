@@ -18,6 +18,7 @@ func ExampleAnalyzeFile() {
 	if err != nil {
 		panic(err)
 	}
+
 	defer func() { _ = os.RemoveAll(dir) }()
 
 	path := filepath.Join(dir, "model.p3d")
@@ -31,6 +32,7 @@ func ExampleAnalyzeFile() {
 	}
 
 	fmt.Println(result.Type)
+
 	// Output: bi.p3d.odol
 }
 
@@ -41,6 +43,7 @@ func ExampleAnalyzeReader() {
 	}
 
 	fmt.Println(result.Type)
+
 	// Output: bi.p3d.odol
 }
 
@@ -51,6 +54,7 @@ func ExampleRequiredPrefix() {
 	result := bimime.Analyze(name, data[:prefixSize], bimime.ProfileNormal)
 
 	fmt.Printf("read %d bytes: %s\n", prefixSize, result.Type)
+
 	// Output: read 4 bytes: bi.p3d.odol
 }
 

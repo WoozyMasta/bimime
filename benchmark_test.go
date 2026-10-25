@@ -41,6 +41,7 @@ func BenchmarkAnalyze100K(b *testing.B) {
 		testCase := testCase
 		b.Run(testCase.name, func(b *testing.B) {
 			b.ResetTimer()
+
 			for iteration := 0; iteration < b.N; iteration++ {
 				for _, sample := range benchmarkSamples {
 					benchmarkResultSink = Analyze(sample.name, sample.prefix, testCase.profile)
@@ -66,6 +67,7 @@ func BenchmarkRequiredPrefix(b *testing.B) {
 		testCase := testCase
 		b.Run(testCase.label, func(b *testing.B) {
 			b.ReportAllocs()
+
 			for iteration := 0; iteration < b.N; iteration++ {
 				benchmarkCountSink = RequiredPrefix(testCase.name, testCase.profile)
 			}
@@ -76,6 +78,7 @@ func BenchmarkRequiredPrefix(b *testing.B) {
 func BenchmarkAnalyze(b *testing.B) {
 	patternPrefix := make([]byte, semanticPrefixSize)
 	copy(patternPrefix, []byte("class CfgModels { class Test {}; };"))
+
 	thoroughPrefix := make([]byte, thoroughPrefixSize)
 	copy(thoroughPrefix, []byte{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A})
 
@@ -125,6 +128,7 @@ func BenchmarkAnalyze(b *testing.B) {
 		testCase := testCase
 		b.Run(testCase.label, func(b *testing.B) {
 			b.ReportAllocs()
+
 			for iteration := 0; iteration < b.N; iteration++ {
 				benchmarkResultSink = Analyze(testCase.name, testCase.prefix, testCase.profile)
 			}
@@ -135,15 +139,19 @@ func BenchmarkAnalyze(b *testing.B) {
 func BenchmarkReadPrefix(b *testing.B) {
 	data := bytes.Repeat([]byte{'x'}, semanticPrefixSize)
 	reader := bytes.NewReader(data)
+
 	for _, size := range []int{0, 4, 16, 156, 4096} {
 		b.Run(strconv.Itoa(size)+"B", func(b *testing.B) {
 			b.ReportAllocs()
+
 			for iteration := 0; iteration < b.N; iteration++ {
 				reader.Reset(data)
+
 				prefix, err := readPrefix(reader, size)
 				if err != nil {
 					b.Fatal(err)
 				}
+
 				benchmarkCountSink = len(prefix)
 			}
 		})
@@ -157,9 +165,24 @@ func BenchmarkAnalyzeReader(b *testing.B) {
 		profile Profile
 		data    []byte
 	}{
-		{label: "4B", name: "model.p3d", profile: ProfileNormal, data: []byte("ODOL")},
-		{label: "156B", name: "texture.png", profile: ProfileThorough, data: bytes.Repeat([]byte{'x'}, thoroughPrefixSize)},
-		{label: "4096B", name: "vehicle.cfg", profile: ProfileThorough, data: bytes.Repeat([]byte{'x'}, semanticPrefixSize)},
+		{
+			label:   "4B",
+			name:    "model.p3d",
+			profile: ProfileNormal,
+			data:    []byte("ODOL"),
+		},
+		{
+			label:   "156B",
+			name:    "texture.png",
+			profile: ProfileThorough,
+			data:    bytes.Repeat([]byte{'x'}, thoroughPrefixSize),
+		},
+		{
+			label:   "4096B",
+			name:    "vehicle.cfg",
+			profile: ProfileThorough,
+			data:    bytes.Repeat([]byte{'x'}, semanticPrefixSize),
+		},
 	}
 
 	for _, testCase := range testCases {
@@ -167,12 +190,15 @@ func BenchmarkAnalyzeReader(b *testing.B) {
 		reader := bytes.NewReader(testCase.data)
 		b.Run(testCase.label, func(b *testing.B) {
 			b.ReportAllocs()
+
 			for iteration := 0; iteration < b.N; iteration++ {
 				reader.Reset(testCase.data)
+
 				result, err := AnalyzeReader(testCase.name, reader, testCase.profile)
 				if err != nil {
 					b.Fatal(err)
 				}
+
 				benchmarkResultSink = result
 			}
 		})
@@ -190,6 +216,7 @@ func buildBenchmarkSamples(count int) []benchmarkSample {
 		{name: "unknown.xyz", prefix: []byte{0x01, 0x02, 0x03, 0x04}},
 	}
 	samples := make([]benchmarkSample, count)
+
 	for index := range samples {
 		baseIndex := index % 10
 		if baseIndex < 8 {
@@ -197,6 +224,7 @@ func buildBenchmarkSamples(count int) []benchmarkSample {
 		} else {
 			baseIndex -= 4
 		}
+
 		base := bases[baseIndex]
 		samples[index] = benchmarkSample{
 			name:   "set/" + strconv.Itoa(index/100) + "/f" + strconv.Itoa(index) + "/" + base.name,

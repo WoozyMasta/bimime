@@ -122,6 +122,7 @@ func (reader *intermittentReader) Read(buffer []byte) (int, error) {
 	return n, nil
 }
 
+// TestRequiredPrefixProfiles checks prefix budgets for each classification profile.
 func TestRequiredPrefixProfiles(t *testing.T) {
 	t.Parallel()
 
@@ -154,6 +155,7 @@ func TestRequiredPrefixProfiles(t *testing.T) {
 	}
 }
 
+// TestAnalyzeHonorsProfileAndRelations checks profile-gated probes and evidence relations.
 func TestAnalyzeHonorsProfileAndRelations(t *testing.T) {
 	t.Parallel()
 
@@ -197,6 +199,7 @@ func TestAnalyzeHonorsProfileAndRelations(t *testing.T) {
 	}
 }
 
+// TestAnalyzePatternRefinement checks content patterns refine generic path types.
 func TestAnalyzePatternRefinement(t *testing.T) {
 	t.Parallel()
 
@@ -212,6 +215,7 @@ func TestAnalyzePatternRefinement(t *testing.T) {
 	}
 }
 
+// TestAnalyzePatternHintPreservesRegexpSemantics checks pattern hints preserve regexp matching rules.
 func TestAnalyzePatternHintPreservesRegexpSemantics(t *testing.T) {
 	t.Parallel()
 
@@ -238,6 +242,7 @@ func TestAnalyzePatternHintPreservesRegexpSemantics(t *testing.T) {
 	}
 }
 
+// TestAnalyzeHonorsRequiredPrefixBudget checks extra caller bytes do not exceed the planned probe budget.
 func TestAnalyzeHonorsRequiredPrefixBudget(t *testing.T) {
 	t.Parallel()
 
@@ -265,6 +270,7 @@ func TestAnalyzeHonorsRequiredPrefixBudget(t *testing.T) {
 	}
 }
 
+// TestAnalyzeReaderBoundsAndNoProgress checks bounded reads and broken-reader handling.
 func TestAnalyzeReaderBoundsAndNoProgress(t *testing.T) {
 	t.Parallel()
 
@@ -297,6 +303,7 @@ func TestAnalyzeReaderBoundsAndNoProgress(t *testing.T) {
 	}
 }
 
+// TestAnalyzeReaderShortInputAndFileFastPath checks short input and zero-read file classification.
 func TestAnalyzeReaderShortInputAndFileFastPath(t *testing.T) {
 	t.Parallel()
 
@@ -319,6 +326,7 @@ func TestAnalyzeReaderShortInputAndFileFastPath(t *testing.T) {
 	}
 }
 
+// TestAnalyzeReaderOneByteReads checks prefix reading across repeated one-byte reads.
 func TestAnalyzeReaderOneByteReads(t *testing.T) {
 	t.Parallel()
 
@@ -337,6 +345,7 @@ func TestAnalyzeReaderOneByteReads(t *testing.T) {
 	}
 }
 
+// TestAnalyzeReaderEOFBehavior checks EOF and data-with-EOF produce incomplete results.
 func TestAnalyzeReaderEOFBehavior(t *testing.T) {
 	t.Parallel()
 
@@ -365,6 +374,7 @@ func TestAnalyzeReaderEOFBehavior(t *testing.T) {
 	}
 }
 
+// TestAnalyzeReaderReturnsErrorAfterPartialData checks read errors are returned with partial input.
 func TestAnalyzeReaderReturnsErrorAfterPartialData(t *testing.T) {
 	t.Parallel()
 
@@ -377,6 +387,7 @@ func TestAnalyzeReaderReturnsErrorAfterPartialData(t *testing.T) {
 	}
 }
 
+// TestAnalyzeReaderFastSkipsRead checks the Fast profile does not consume reader data.
 func TestAnalyzeReaderFastSkipsRead(t *testing.T) {
 	t.Parallel()
 
@@ -392,6 +403,7 @@ func TestAnalyzeReaderFastSkipsRead(t *testing.T) {
 	}
 }
 
+// TestAnalyzeReaderIntermittentNoProgress checks temporary empty reads do not abort prefix reading.
 func TestAnalyzeReaderIntermittentNoProgress(t *testing.T) {
 	t.Parallel()
 
@@ -407,6 +419,7 @@ func TestAnalyzeReaderIntermittentNoProgress(t *testing.T) {
 	}
 }
 
+// TestAnalyzeReaderExpectedContentMissing checks complete verifier input sets the missing-content flag.
 func TestAnalyzeReaderExpectedContentMissing(t *testing.T) {
 	t.Parallel()
 
@@ -425,6 +438,8 @@ func TestAnalyzeReaderExpectedContentMissing(t *testing.T) {
 	}
 }
 
+// TestAnalyzeExpectedContentMissingUsesVerifierPrefix
+// checks the flag waits for each verifier's full prefix.
 func TestAnalyzeExpectedContentMissingUsesVerifierPrefix(t *testing.T) {
 	t.Parallel()
 
@@ -447,6 +462,8 @@ func TestAnalyzeExpectedContentMissingUsesVerifierPrefix(t *testing.T) {
 	}
 }
 
+// TestStructuredVerifierUsesTargetPrefix
+// checks missing evidence is reported after the target header is available.
 func TestStructuredVerifierUsesTargetPrefix(t *testing.T) {
 	t.Parallel()
 
@@ -485,6 +502,8 @@ func TestStructuredVerifierUsesTargetPrefix(t *testing.T) {
 	}
 }
 
+// TestOptionalPatternRefinementDoesNotRequireContent
+// checks pattern refinement is not treated as required verification.
 func TestOptionalPatternRefinementDoesNotRequireContent(t *testing.T) {
 	t.Parallel()
 
@@ -503,6 +522,8 @@ func TestOptionalPatternRefinementDoesNotRequireContent(t *testing.T) {
 	}
 }
 
+// TestAnalyzeReaderAndFileMatchAnalyze
+// checks all entry points return identical results for the same input.
 func TestAnalyzeReaderAndFileMatchAnalyze(t *testing.T) {
 	t.Parallel()
 
@@ -529,6 +550,8 @@ func TestAnalyzeReaderAndFileMatchAnalyze(t *testing.T) {
 	}
 }
 
+// TestAnalyzePreservesPathSpacesAndSeparators
+// checks path matching handles separators without trimming names.
 func TestAnalyzePreservesPathSpacesAndSeparators(t *testing.T) {
 	t.Parallel()
 
@@ -549,6 +572,7 @@ func TestAnalyzePreservesPathSpacesAndSeparators(t *testing.T) {
 	}
 }
 
+// TestAnalyzeRejectsInvalidProfile checks invalid profiles panic instead of being normalized.
 func TestAnalyzeRejectsInvalidProfile(t *testing.T) {
 	t.Parallel()
 

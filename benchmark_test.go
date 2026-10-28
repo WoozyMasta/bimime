@@ -27,6 +27,7 @@ var (
 	benchmarkCountSink int
 )
 
+// BenchmarkAnalyze100K measures classification throughput on a mixed 100k-entry workload.
 func BenchmarkAnalyze100K(b *testing.B) {
 	profiles := []struct {
 		name    string
@@ -51,6 +52,7 @@ func BenchmarkAnalyze100K(b *testing.B) {
 	}
 }
 
+// BenchmarkRequiredPrefix measures profile-specific prefix planning costs.
 func BenchmarkRequiredPrefix(b *testing.B) {
 	testCases := []struct {
 		label   string
@@ -75,6 +77,7 @@ func BenchmarkRequiredPrefix(b *testing.B) {
 	}
 }
 
+// BenchmarkAnalyze measures in-memory classification across representative profiles and inputs.
 func BenchmarkAnalyze(b *testing.B) {
 	patternPrefix := make([]byte, semanticPrefixSize)
 	copy(patternPrefix, []byte("class CfgModels { class Test {}; };"))
@@ -136,6 +139,7 @@ func BenchmarkAnalyze(b *testing.B) {
 	}
 }
 
+// BenchmarkReadPrefix measures bounded prefix reads at representative sizes.
 func BenchmarkReadPrefix(b *testing.B) {
 	data := bytes.Repeat([]byte{'x'}, semanticPrefixSize)
 	reader := bytes.NewReader(data)
@@ -158,6 +162,7 @@ func BenchmarkReadPrefix(b *testing.B) {
 	}
 }
 
+// BenchmarkAnalyzeReader measures classification through the reader API.
 func BenchmarkAnalyzeReader(b *testing.B) {
 	testCases := []struct {
 		label   string

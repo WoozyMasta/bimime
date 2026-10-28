@@ -9,6 +9,7 @@ import (
 	"testing"
 )
 
+// TestProbeContentDetectors checks registered static and structured content signatures.
 func TestProbeContentDetectors(t *testing.T) {
 	t.Parallel()
 
@@ -72,6 +73,7 @@ func TestProbeContentDetectors(t *testing.T) {
 	}
 }
 
+// TestProbeRejectsInvalidMP3Frame checks invalid MPEG frame headers produce no content evidence.
 func TestProbeRejectsInvalidMP3Frame(t *testing.T) {
 	t.Parallel()
 
@@ -88,6 +90,8 @@ func TestProbeRejectsInvalidMP3Frame(t *testing.T) {
 	}
 }
 
+// TestWeakSignaturesRequirePathContext
+// checks weak signatures verify matching paths without global discovery.
 func TestWeakSignaturesRequirePathContext(t *testing.T) {
 	t.Parallel()
 
@@ -133,6 +137,7 @@ func TestWeakSignaturesRequirePathContext(t *testing.T) {
 	}
 }
 
+// TestAnalyzePathMappings checks exact names, extensions, and path separators map to registered types.
 func TestAnalyzePathMappings(t *testing.T) {
 	t.Parallel()
 
@@ -167,6 +172,7 @@ func TestAnalyzePathMappings(t *testing.T) {
 	}
 }
 
+// TestContextualRAPRefinements checks RAP content specializes compatible path classifications.
 func TestContextualRAPRefinements(t *testing.T) {
 	t.Parallel()
 
@@ -215,6 +221,7 @@ func TestContextualRAPRefinements(t *testing.T) {
 	}
 }
 
+// TestRegistryCopiesAndMetadata checks public lookups are isolated from registry storage.
 func TestRegistryCopiesAndMetadata(t *testing.T) {
 	t.Parallel()
 
@@ -245,6 +252,7 @@ func TestRegistryCopiesAndMetadata(t *testing.T) {
 	}
 }
 
+// TestRegistryFormatTraits checks registered formats have the expected traits.
 func TestRegistryFormatTraits(t *testing.T) {
 	t.Parallel()
 
@@ -305,6 +313,8 @@ func TestRegistryFormatTraits(t *testing.T) {
 	}
 }
 
+// TestStructuredProbeCapabilities
+// checks structured probes stay bounded and reference registered types.
 func TestStructuredProbeCapabilities(t *testing.T) {
 	t.Parallel()
 
@@ -329,6 +339,8 @@ func TestStructuredProbeCapabilities(t *testing.T) {
 	}
 }
 
+// TestRegistryThoroughPrefixExcludesVerifyOnlyProbes
+// checks path-only verifiers do not inflate discovery reads.
 func TestRegistryThoroughPrefixExcludesVerifyOnlyProbes(t *testing.T) {
 	t.Parallel()
 
@@ -401,6 +413,8 @@ func TestRegistryThoroughPrefixExcludesVerifyOnlyProbes(t *testing.T) {
 	}
 }
 
+// TestCompiledVerifierRequiredPrefixes
+// checks registry compilation records each verifier's byte requirement.
 func TestCompiledVerifierRequiredPrefixes(t *testing.T) {
 	t.Parallel()
 
@@ -431,6 +445,7 @@ func TestCompiledVerifierRequiredPrefixes(t *testing.T) {
 	}
 }
 
+// TestStructuredProbeEvidenceSource checks container and frame probes report structural evidence.
 func TestStructuredProbeEvidenceSource(t *testing.T) {
 	t.Parallel()
 
@@ -484,6 +499,8 @@ func TestStructuredProbeEvidenceSource(t *testing.T) {
 	}
 }
 
+// TestBuildRegistryRejectsInvalidDefinitions
+// checks registry compilation rejects malformed and duplicate entries.
 func TestBuildRegistryRejectsInvalidDefinitions(t *testing.T) {
 	t.Parallel()
 
@@ -544,6 +561,8 @@ func TestBuildRegistryRejectsInvalidDefinitions(t *testing.T) {
 	}
 }
 
+// TestBuildRegistryRejectsInvalidNormalProbes
+// checks path-scoped probes meet profile and type constraints.
 func TestBuildRegistryRejectsInvalidNormalProbes(t *testing.T) {
 	t.Parallel()
 
@@ -649,6 +668,8 @@ func TestBuildRegistryRejectsInvalidNormalProbes(t *testing.T) {
 	}
 }
 
+// TestBuildRegistryRejectsIncompatibleContextualRefinement
+// checks refinements stay within compatible type families.
 func TestBuildRegistryRejectsIncompatibleContextualRefinement(t *testing.T) {
 	t.Parallel()
 

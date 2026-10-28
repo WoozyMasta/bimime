@@ -13,6 +13,7 @@ import (
 	"github.com/woozymasta/bimime"
 )
 
+// ExampleAnalyzeFile classifies a file using its path and a bounded content probe.
 func ExampleAnalyzeFile() {
 	dir, err := os.MkdirTemp("", "bimime-example-")
 	if err != nil {
@@ -36,6 +37,7 @@ func ExampleAnalyzeFile() {
 	// Output: bi.p3d.odol
 }
 
+// ExampleAnalyzeReader classifies input from an io.Reader.
 func ExampleAnalyzeReader() {
 	result, err := bimime.AnalyzeReader("model.p3d", strings.NewReader("ODOL"), bimime.ProfileNormal)
 	if err != nil {
@@ -47,6 +49,7 @@ func ExampleAnalyzeReader() {
 	// Output: bi.p3d.odol
 }
 
+// ExampleRequiredPrefix plans how much input to read before classification.
 func ExampleRequiredPrefix() {
 	name := "model.p3d"
 	data := []byte("ODOL")
@@ -58,6 +61,7 @@ func ExampleRequiredPrefix() {
 	// Output: read 4 bytes: bi.p3d.odol
 }
 
+// ExampleProbe compares path and content evidence for a potentially misnamed file.
 func ExampleProbe() {
 	name := "scripts/misnamed.sqf"
 	prefix := []byte{0x89, 'P', 'N', 'G', 13, 10, 26, 10}

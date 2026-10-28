@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 )
 
+// maxShortDescriptionLen bounds the rune count of returned short descriptions.
 const maxShortDescriptionLen = 60
 
 // eddsEnfusionMarker is Reserved1[1] encoded as a little-endian FourCC.
@@ -29,10 +30,15 @@ const (
 )
 
 const (
+	// structuredProbeFORM identifies FORM container structures.
 	structuredProbeFORM structuredProbeKind = iota
+	// structuredProbeRIFF identifies RIFF container structures.
 	structuredProbeRIFF
+	// structuredProbeMP4 identifies ISO base media file headers.
 	structuredProbeMP4
+	// structuredProbeMP3 identifies MPEG audio frame headers.
 	structuredProbeMP3
+	// structuredProbeDDS identifies DDS and EDDS image headers.
 	structuredProbeDDS
 )
 

@@ -17,9 +17,6 @@ const maxShortDescriptionLen = 60
 // eddsEnfusionMarker is Reserved1[1] encoded as a little-endian FourCC.
 const eddsEnfusionMarker uint32 = 0x31464E45
 
-// probeScope controls when a detector is allowed to contribute evidence.
-type probeScope uint8
-
 const (
 	// probeDiscover allows a probe to classify content without path evidence.
 	probeDiscover probeScope = iota
@@ -142,6 +139,12 @@ var builtinStructuredProbeCapabilities = []structuredProbeCapability{
 	},
 }
 
+// probeScope controls when a detector is allowed to contribute evidence.
+type probeScope uint8
+
+// structuredProbeKind identifies one detector with non-static parsing rules.
+type structuredProbeKind uint8
+
 // contextualRefinementKey identifies a path and content pair that refines to a format-specific type.
 type contextualRefinementKey struct {
 	// pathType is the type inferred from the logical name.
@@ -174,14 +177,6 @@ type pathPatternRefinement struct {
 	requiredPrefix int
 }
 
-// structuredProbeTarget declares one type identified by a structured detector.
-type structuredProbeTarget struct {
-	// typeID is the stable type id produced by the detector.
-	typeID TypeID
-	// verifyPrefix is sufficient to reject this target when no content matches.
-	verifyPrefix int
-}
-
 // structuredProbeCapability binds a structured detector to its byte and type requirements.
 type structuredProbeCapability struct {
 	// targets lists the types and their individual verifier requirements.
@@ -196,8 +191,13 @@ type structuredProbeCapability struct {
 	source ContentSource
 }
 
-// structuredProbeKind identifies one detector with non-static parsing rules.
-type structuredProbeKind uint8
+// structuredProbeTarget declares one type identified by a structured detector.
+type structuredProbeTarget struct {
+	// typeID is the stable type id produced by the detector.
+	typeID TypeID
+	// verifyPrefix is sufficient to reject this target when no content matches.
+	verifyPrefix int
+}
 
 // Registry returns all registered game types.
 func Registry() []Type {

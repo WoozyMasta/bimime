@@ -6,32 +6,6 @@ package bimime
 
 import "regexp"
 
-// registryRecord stores one runtime registry record with optional magic signatures.
-type registryRecord struct {
-	// contentPatterns match path-scoped semantic refinements.
-	contentPatterns []*regexp.Regexp
-	// contentHint is a required case-insensitive literal shared by the patterns.
-	contentHint string
-	// magic lists static signatures for this type.
-	magic [][]byte
-	// typ is the public descriptor with explicit classification metadata.
-	typ Type
-	// magicScope controls whether static signatures discover or verify this type.
-	magicScope probeScope
-	// specificity ranks variants within a compatible family.
-	specificity uint8
-}
-
-// magicMatch stores one signature mapped to a type id for probing.
-type magicMatch struct {
-	// typeID identifies the type selected by the signature.
-	typeID string
-	// signature contains the bytes compared at offset zero.
-	signature []byte
-	// scope controls whether the signature discovers or verifies its type.
-	scope probeScope
-}
-
 // registryDefinitions declares known BI game file types before index compilation.
 var registryDefinitions = []registryRecord{
 	{

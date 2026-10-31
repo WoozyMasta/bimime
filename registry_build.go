@@ -6,6 +6,7 @@ package bimime
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -38,14 +39,28 @@ type compiledRegistry struct {
 	thoroughPrefix int
 }
 
+// registryRecord stores one runtime registry record with optional magic signatures.
+type registryRecord struct {
+	contentPatterns []*regexp.Regexp // contentPatterns match path-scoped semantic refinements.
+	contentHint     string           // contentHint is a required case-insensitive literal shared by the patterns.
+	magic           [][]byte         // magic lists static signatures for this type.
+	typ             Type             // typ is the public descriptor with explicit classification metadata.
+	magicScope      probeScope       // magicScope controls whether static signatures discover or verify this type.
+	specificity     uint8            // specificity ranks variants within a compatible family.
+}
+
+// magicMatch stores one signature mapped to a type id for probing.
+type magicMatch struct {
+	typeID    string     // typeID identifies the type selected by the signature.
+	signature []byte     // signature contains the bytes compared at offset zero.
+	scope     probeScope // scope controls whether the signature discovers or verifies its type.
+}
+
 // fileRule matches a filename prefix, suffix, or both.
 type fileRule struct {
-	// prefix is the required filename prefix, when set.
-	prefix string
-	// suffix is the required filename suffix, when set.
-	suffix string
-	// typeID is the stable id selected by this rule.
-	typeID string
+	prefix string // prefix is the required filename prefix, when set.
+	suffix string // suffix is the required filename suffix, when set.
+	typeID string // typeID is the stable id selected by this rule.
 }
 
 // mustBuildRegistry panics when the built-in registry contains invalid data.

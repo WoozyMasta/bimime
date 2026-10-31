@@ -10,14 +10,6 @@ import (
 	"testing"
 )
 
-// benchmarkSample stores a logical name and a reusable content prefix.
-type benchmarkSample struct {
-	// name is the path supplied to the classifier.
-	name string
-	// prefix is caller-owned content available to the classifier.
-	prefix []byte
-}
-
 var (
 	// benchmarkSamples provides a mixed 100k-entry workload.
 	benchmarkSamples = buildBenchmarkSamples(100_000)
@@ -26,6 +18,12 @@ var (
 	// benchmarkCountSink keeps aggregate benchmark values observable.
 	benchmarkCountSink int
 )
+
+// benchmarkSample stores a logical name and a reusable content prefix.
+type benchmarkSample struct {
+	name   string // name is the path supplied to the classifier.
+	prefix []byte // prefix is caller-owned content available to the classifier.
+}
 
 // BenchmarkAnalyze100K measures classification throughput on a mixed 100k-entry workload.
 func BenchmarkAnalyze100K(b *testing.B) {

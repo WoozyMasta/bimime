@@ -49,6 +49,59 @@ func Analyze(name string, prefix []byte, profile Profile) Result {
 	return analyzePlanned(makePlan(name, profile), prefix)
 }
 
+// Probe performs thorough in-memory classification without reading external data.
+func Probe(name string, prefix []byte) Result {
+	return Analyze(name, prefix, ProfileThorough)
+}
+
+// AnalyzeReader consumes at most the prefix planned for the selected profile.
+// After the call, the reader remains positioned after the bytes consumed,
+// so callers can continue reading the remaining data.
+func AnalyzeReader(name string, reader io.Reader, profile Profile) (Result, error) {
+	plan := makePlan(name, profile)
+	required := plan.requiredPrefix
+
+	if required == 0 {
+		return analyzePlanned(plan, nil), nil
+	}
+
+	if reader == nil {
+		return Result{}, ErrNilReader
+	}
+
+	prefix, err := readPrefix(reader, required)
+	if err != nil {
+		return Result{}, fmt.Errorf("read content prefix: %w", err)
+	}
+
+	return analyzePlanned(plan, prefix), nil
+}
+
+// AnalyzeFile classifies path and opens it only when the selected profile requires content.
+// Path-only analysis does not verify file existence.
+func AnalyzeFile(path string, profile Profile) (Result, error) {
+	plan := makePlan(path, profile)
+	required := plan.requiredPrefix
+
+	if required == 0 {
+		return analyzePlanned(plan, nil), nil
+	}
+
+	file, err := os.Open(path)
+	if err != nil {
+		return Result{}, fmt.Errorf("open file: %w", err)
+	}
+
+	defer func() { _ = file.Close() }()
+
+	prefix, err := readPrefix(file, required)
+	if err != nil {
+		return Result{}, fmt.Errorf("read content prefix: %w", err)
+	}
+
+	return analyzePlanned(plan, prefix), nil
+}
+
 // makePlan resolves path evidence and the budgets needed for one classification.
 func makePlan(name string, profile Profile) analysisPlan {
 	validateProfile(profile)
@@ -176,59 +229,6 @@ func analyzePlanned(plan analysisPlan, prefix []byte) Result {
 	}
 
 	return result
-}
-
-// Probe performs thorough in-memory classification without reading external data.
-func Probe(name string, prefix []byte) Result {
-	return Analyze(name, prefix, ProfileThorough)
-}
-
-// AnalyzeReader consumes at most the prefix planned for the selected profile.
-// After the call, the reader remains positioned after the bytes consumed,
-// so callers can continue reading the remaining data.
-func AnalyzeReader(name string, reader io.Reader, profile Profile) (Result, error) {
-	plan := makePlan(name, profile)
-	required := plan.requiredPrefix
-
-	if required == 0 {
-		return analyzePlanned(plan, nil), nil
-	}
-
-	if reader == nil {
-		return Result{}, ErrNilReader
-	}
-
-	prefix, err := readPrefix(reader, required)
-	if err != nil {
-		return Result{}, fmt.Errorf("read content prefix: %w", err)
-	}
-
-	return analyzePlanned(plan, prefix), nil
-}
-
-// AnalyzeFile classifies path and opens it only when the selected profile requires content.
-// Path-only analysis does not verify file existence.
-func AnalyzeFile(path string, profile Profile) (Result, error) {
-	plan := makePlan(path, profile)
-	required := plan.requiredPrefix
-
-	if required == 0 {
-		return analyzePlanned(plan, nil), nil
-	}
-
-	file, err := os.Open(path)
-	if err != nil {
-		return Result{}, fmt.Errorf("open file: %w", err)
-	}
-
-	defer func() { _ = file.Close() }()
-
-	prefix, err := readPrefix(file, required)
-	if err != nil {
-		return Result{}, fmt.Errorf("read content prefix: %w", err)
-	}
-
-	return analyzePlanned(plan, prefix), nil
 }
 
 // validateProfile rejects enum values that are outside the public profile set.

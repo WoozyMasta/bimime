@@ -56,7 +56,7 @@ func FuzzAnalyzeReaderEquivalence(f *testing.F) {
 	f.Add("unknown.xyz", []byte("payload"), uint8(ProfileFast))
 
 	latePattern := bytes.Repeat([]byte{' '}, 4500+len("class CfgModels"))
-	copy(latePattern[4500:], []byte("class CfgModels"))
+	copy(latePattern[4500:], "class CfgModels")
 	f.Add("vehicle.cfg", latePattern, uint8(ProfileThorough))
 
 	f.Fuzz(func(t *testing.T, name string, input []byte, rawProfile uint8) {

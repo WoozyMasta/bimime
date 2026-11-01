@@ -100,8 +100,8 @@ func buildRegistry(
 	patterns []pathPatternRefinement,
 	structuredProbes []structuredProbeCapability,
 ) (compiledRegistry, error) {
-	for index, record := range definitions {
-		if utf8Len(record.typ.ShortDescription) > maxShortDescriptionLen {
+	for index := range definitions {
+		if utf8Len(definitions[index].typ.ShortDescription) > maxShortDescriptionLen {
 			return compiledRegistry{}, registryErrorf(
 				"record %d short description exceeds %d runes",
 				index,
@@ -256,12 +256,12 @@ func buildRegistry(
 		return compiledRegistry{}, err
 	}
 
-	if err := validateStructuredProbeCapabilities(registry); err != nil {
+	if err := validateStructuredProbeCapabilities(&registry); err != nil {
 		return compiledRegistry{}, err
 	}
 
 	if err := validateRefinements(
-		registry,
+		&registry,
 		registry.contextualRefinements,
 		registry.normalProbes,
 		registry.pathPatternRefinements,
@@ -269,25 +269,27 @@ func buildRegistry(
 		return compiledRegistry{}, err
 	}
 
-	registry.verifierRequiredPrefix = compileVerifierRequiredPrefixes(registry)
+	registry.verifierRequiredPrefix = compileVerifierRequiredPrefixes(&registry)
 
 	return registry, nil
 }
 
 // compileVerifierRequiredPrefixes compiles the maximum relevant probe bound for each path type.
 func compileVerifierRequiredPrefixes(
-	registry compiledRegistry,
+	registry *compiledRegistry,
 ) map[TypeID]int {
 	familyPrefixes := make(map[FamilyID]int)
 
-	for _, record := range registry.records {
+	for index := range registry.records {
+		record := &registry.records[index]
 		for _, signature := range record.magic {
 			familyPrefixes[record.typ.Family] = max(familyPrefixes[record.typ.Family], len(signature))
 		}
 	}
 
 	compiled := make(map[TypeID]int, len(registry.records))
-	for _, record := range registry.records {
+	for index := range registry.records {
+		record := &registry.records[index]
 		if required := familyPrefixes[record.typ.Family]; required > 0 {
 			compiled[record.typ.ID] = required
 		}
@@ -318,7 +320,7 @@ func compileVerifierRequiredPrefixes(
 }
 
 // validateStructuredProbeCapabilities verifies detector targets against the compiled registry.
-func validateStructuredProbeCapabilities(registry compiledRegistry) error {
+func validateStructuredProbeCapabilities(registry *compiledRegistry) error {
 	seen := make(map[structuredProbeKind]struct{}, len(registry.structuredProbeCapabilities))
 	for _, capability := range registry.structuredProbeCapabilities {
 		if _, exists := seen[capability.kind]; exists {
@@ -490,7 +492,7 @@ func validateMagicIndex(index []magicMatch) error {
 
 // validateRefinements verifies all contextual and path-pattern references.
 func validateRefinements(
-	registry compiledRegistry,
+	registry *compiledRegistry,
 	contextual map[contextualRefinementKey]TypeID,
 	normalProbes map[TypeID]normalProbeCapability,
 	patterns []pathPatternRefinement,

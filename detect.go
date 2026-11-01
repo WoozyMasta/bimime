@@ -202,7 +202,8 @@ type structuredProbeTarget struct {
 // Registry returns all registered game types.
 func Registry() []Type {
 	out := make([]Type, 0, len(builtinRegistry.records))
-	for _, record := range builtinRegistry.records {
+	for index := range builtinRegistry.records {
+		record := &builtinRegistry.records[index]
 		out = append(out, cloneType(record.typ))
 	}
 
@@ -220,18 +221,18 @@ func Lookup(id TypeID) (Type, bool) {
 }
 
 // specializeRAPRecordForExtension applies a registered contextual refinement.
-func specializeRAPRecordForExtension(byMagicRecord registryRecord, byExtensionID string) registryRecord {
+func specializeRAPRecordForExtension(byMagicRecord *registryRecord, byExtensionID string) registryRecord {
 	targetID, ok := builtinRegistry.contextualRefinements[contextualRefinementKey{
 		pathType:    TypeID(byExtensionID),
 		contentType: byMagicRecord.typ.ID,
 	}]
 	if !ok {
-		return byMagicRecord
+		return *byMagicRecord
 	}
 
 	record, ok := builtinRegistry.byID[string(targetID)]
 	if !ok {
-		return byMagicRecord
+		return *byMagicRecord
 	}
 
 	return record
@@ -790,7 +791,8 @@ func lowerKey(value string) string {
 func buildMagicIndex(records []registryRecord) []magicMatch {
 	flat := make([]magicMatch, 0, 32)
 
-	for _, record := range records {
+	for index := range records {
+		record := &records[index]
 		if len(record.magic) == 0 {
 			continue
 		}

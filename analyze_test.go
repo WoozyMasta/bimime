@@ -249,7 +249,7 @@ func TestAnalyzeHonorsRequiredPrefixBudget(t *testing.T) {
 	name := "vehicle.cfg"
 	required := RequiredPrefix(name, ProfileThorough)
 	prefix := bytes.Repeat([]byte{' '}, required+500)
-	copy(prefix[4500:], []byte("class CfgModels"))
+	copy(prefix[4500:], "class CfgModels")
 
 	direct := Analyze(name, prefix, ProfileThorough)
 

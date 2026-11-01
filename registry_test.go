@@ -14,17 +14,17 @@ func TestProbeContentDetectors(t *testing.T) {
 	t.Parallel()
 
 	edds := make([]byte, 136)
-	copy(edds[:4], []byte("DDS "))
-	copy(edds[128:132], []byte("COPY"))
+	copy(edds[:4], "DDS ")
+	copy(edds[128:132], "COPY")
 
 	edds[132] = 4
 
 	modernEDDS := make([]byte, 40)
-	copy(modernEDDS[:4], []byte("DDS "))
-	copy(modernEDDS[36:40], []byte("ENF1"))
+	copy(modernEDDS[:4], "DDS ")
+	copy(modernEDDS[36:40], "ENF1")
 
 	genericDDS := make([]byte, 40)
-	copy(genericDDS[:4], []byte("DDS "))
+	copy(genericDDS[:4], "DDS ")
 
 	testCases := []struct {
 		name string
@@ -322,7 +322,7 @@ func TestStructuredProbeCapabilities(t *testing.T) {
 		t.Fatalf("compiled thorough prefix = %d, want %d", builtinRegistry.thoroughPrefix, thoroughPrefixSize)
 	}
 
-	if err := validateStructuredProbeCapabilities(builtinRegistry); err != nil {
+	if err := validateStructuredProbeCapabilities(&builtinRegistry); err != nil {
 		t.Fatalf("validate structured probes: %v", err)
 	}
 

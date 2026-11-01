@@ -46,7 +46,9 @@ func RequiredPrefix(name string, profile Profile) int {
 
 // Analyze classifies a logical name and caller-owned prefix without performing I/O.
 func Analyze(name string, prefix []byte, profile Profile) Result {
-	return analyzePlanned(makePlan(name, profile), prefix)
+	plan := makePlan(name, profile)
+
+	return analyzePlanned(&plan, prefix)
 }
 
 // Probe performs thorough in-memory classification without reading external data.
@@ -62,7 +64,7 @@ func AnalyzeReader(name string, reader io.Reader, profile Profile) (Result, erro
 	required := plan.requiredPrefix
 
 	if required == 0 {
-		return analyzePlanned(plan, nil), nil
+		return analyzePlanned(&plan, nil), nil
 	}
 
 	if reader == nil {
@@ -74,7 +76,7 @@ func AnalyzeReader(name string, reader io.Reader, profile Profile) (Result, erro
 		return Result{}, fmt.Errorf("read content prefix: %w", err)
 	}
 
-	return analyzePlanned(plan, prefix), nil
+	return analyzePlanned(&plan, prefix), nil
 }
 
 // AnalyzeFile classifies path and opens it only when the selected profile requires content.
@@ -84,7 +86,7 @@ func AnalyzeFile(path string, profile Profile) (Result, error) {
 	required := plan.requiredPrefix
 
 	if required == 0 {
-		return analyzePlanned(plan, nil), nil
+		return analyzePlanned(&plan, nil), nil
 	}
 
 	file, err := os.Open(path)
@@ -99,7 +101,7 @@ func AnalyzeFile(path string, profile Profile) (Result, error) {
 		return Result{}, fmt.Errorf("read content prefix: %w", err)
 	}
 
-	return analyzePlanned(plan, prefix), nil
+	return analyzePlanned(&plan, prefix), nil
 }
 
 // makePlan resolves path evidence and the budgets needed for one classification.
@@ -145,7 +147,7 @@ func makePlan(name string, profile Profile) analysisPlan {
 }
 
 // analyzePlanned classifies a prefix using path evidence and budgets resolved by makePlan.
-func analyzePlanned(plan analysisPlan, prefix []byte) Result {
+func analyzePlanned(plan *analysisPlan, prefix []byte) Result {
 	required := plan.requiredPrefix
 	if len(prefix) > required {
 		prefix = prefix[:required]
@@ -181,7 +183,7 @@ func analyzePlanned(plan analysisPlan, prefix []byte) Result {
 		contentSource := ContentSourceMagic
 
 		if hasContent {
-			contentRecord = specializeRAPRecordForExtension(contentRecord, string(pathRecord.typ.ID))
+			contentRecord = specializeRAPRecordForExtension(&contentRecord, string(pathRecord.typ.ID))
 			if contentRecord.typ.Family != pathRecord.typ.Family {
 				hasContent = false
 			}
@@ -192,7 +194,7 @@ func analyzePlanned(plan analysisPlan, prefix []byte) Result {
 			result.ContentSource = contentSource
 		}
 
-		resolveEvidence(&result, pathRecord, hasPath, contentRecord, hasContent)
+		resolveEvidence(&result, &pathRecord, hasPath, &contentRecord, hasContent)
 
 		return result
 	}
@@ -203,7 +205,7 @@ func analyzePlanned(plan analysisPlan, prefix []byte) Result {
 	}
 
 	if hasPath && !hasContent {
-		if plan.hasPattern && matchRecordPatterns(plan.pattern, prefix) {
+		if plan.hasPattern && matchRecordPatterns(&plan.pattern, prefix) {
 			contentRecord = plan.pattern
 			hasContent = true
 			contentSource = ContentSourcePattern
@@ -212,7 +214,7 @@ func analyzePlanned(plan analysisPlan, prefix []byte) Result {
 
 	contentEvidenceRecord := contentRecord
 	if hasPath && hasContent {
-		contentRecord = specializeRAPRecordForExtension(contentRecord, string(pathRecord.typ.ID))
+		contentRecord = specializeRAPRecordForExtension(&contentRecord, string(pathRecord.typ.ID))
 	}
 
 	if hasContent {
@@ -220,7 +222,7 @@ func analyzePlanned(plan analysisPlan, prefix []byte) Result {
 		result.ContentSource = contentSource
 	}
 
-	resolveEvidence(&result, pathRecord, hasPath, contentRecord, hasContent)
+	resolveEvidence(&result, &pathRecord, hasPath, &contentRecord, hasContent)
 
 	if plan.profile == ProfileThorough && hasPath && !hasContent {
 		if plan.verifierPrefix > 0 && len(prefix) >= plan.verifierPrefix {
@@ -272,7 +274,7 @@ func readPrefix(reader io.Reader, limit int) ([]byte, error) {
 }
 
 // matchRecordPatterns reports whether a record's semantic verifier matches the prefix.
-func matchRecordPatterns(record registryRecord, prefix []byte) bool {
+func matchRecordPatterns(record *registryRecord, prefix []byte) bool {
 	if record.contentHint != "" && !containsFoldASCII(prefix, record.contentHint) {
 		return false
 	}
@@ -348,9 +350,9 @@ func foldASCII(value byte) byte {
 // resolveEvidence selects the final type and relation from path/content evidence.
 func resolveEvidence(
 	result *Result,
-	pathRecord registryRecord,
+	pathRecord *registryRecord,
 	hasPath bool,
-	contentRecord registryRecord,
+	contentRecord *registryRecord,
 	hasContent bool,
 ) {
 	switch {

@@ -78,7 +78,7 @@ func BenchmarkRequiredPrefix(b *testing.B) {
 // BenchmarkAnalyze measures in-memory classification across representative profiles and inputs.
 func BenchmarkAnalyze(b *testing.B) {
 	patternPrefix := make([]byte, semanticPrefixSize)
-	copy(patternPrefix, []byte("class CfgModels { class Test {}; };"))
+	copy(patternPrefix, "class CfgModels { class Test {}; };")
 
 	thoroughPrefix := make([]byte, thoroughPrefixSize)
 	copy(thoroughPrefix, []byte{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A})

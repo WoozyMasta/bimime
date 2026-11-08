@@ -104,7 +104,15 @@ var registryDefinitions = []registryRecord{
 			Extensions:  []string{"pbo"},
 			Traits:      TraitBinary | TraitContainer | TraitArchive,
 		},
-		magic: [][]byte{[]byte("sreV")},
+		// The optional properties entry starts with an empty filename,
+		// the little-endian Vers marker, and four zero uint32 fields.
+		magic: [][]byte{
+			[]byte("\x00sreV" +
+				"\x00\x00\x00\x00" + // Original size.
+				"\x00\x00\x00\x00" + // Offset.
+				"\x00\x00\x00\x00" + // Timestamp.
+				"\x00\x00\x00\x00"), // Data size.
+		},
 	},
 	{
 		typ: Type{

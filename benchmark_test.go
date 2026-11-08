@@ -83,6 +83,9 @@ func BenchmarkAnalyze(b *testing.B) {
 	thoroughPrefix := make([]byte, thoroughPrefixSize)
 	copy(thoroughPrefix, []byte{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A})
 
+	pboPrefix := make([]byte, thoroughPrefixSize)
+	copy(pboPrefix, "\x00sreV")
+
 	testCases := []struct {
 		label   string
 		name    string
@@ -109,6 +112,12 @@ func BenchmarkAnalyze(b *testing.B) {
 			label:   "ThoroughBinary",
 			name:    "texture.png",
 			prefix:  thoroughPrefix,
+			profile: ProfileThorough,
+		},
+		{
+			label:   "ThoroughPBO",
+			name:    "archive.pbo",
+			prefix:  pboPrefix,
 			profile: ProfileThorough,
 		},
 		{

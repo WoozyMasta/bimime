@@ -73,6 +73,73 @@ func TestProbeContentDetectors(t *testing.T) {
 	}
 }
 
+// TestPBOContentFraming checks discovery, verification, and the fixed PBO header boundary.
+func TestPBOContentFraming(t *testing.T) {
+	t.Parallel()
+
+	const (
+		pboType = TypeID("bi.pbo")
+		header  = "\x00sreV" +
+			"\x00\x00\x00\x00\x00\x00\x00\x00" +
+			"\x00\x00\x00\x00\x00\x00\x00\x00"
+	)
+
+	testCases := []struct {
+		name        string
+		prefix      string
+		wantContent bool
+		wantMissing bool
+	}{
+		{name: "complete header", prefix: header, wantContent: true},
+		{name: "header with properties", prefix: header + "prefix\x00test\x00\x00", wantContent: true},
+		{name: "truncated header", prefix: header[:20]},
+		{name: "marker at zero", prefix: header[1:] + "\x00", wantMissing: true},
+		{name: "wrong byte order", prefix: "\x00Vers" + header[5:], wantMissing: true},
+		{name: "shifted header", prefix: "\x00" + header, wantMissing: true},
+		{name: "nonzero first field", prefix: header[:5] + "\x01" + header[6:], wantMissing: true},
+		{name: "nonzero last field", prefix: header[:20] + "\x01", wantMissing: true},
+		{name: "no properties header", prefix: "file.txt" + header[5:] + header[5:], wantMissing: true},
+	}
+
+	for _, testCase := range testCases {
+		testCase := testCase
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			prefix := []byte(testCase.prefix)
+			global := Probe("archive.unknown", prefix)
+			named := Probe("archive.pbo", prefix)
+
+			if named.ByPath != pboType ||
+				named.Type != pboType ||
+				!named.Has(FlagIncomplete) ||
+				named.Has(FlagExpectedContentMissing) != testCase.wantMissing {
+				t.Fatalf("named Probe = %+v, want PBO path and missing content = %t", named, testCase.wantMissing)
+			}
+
+			if testCase.wantContent {
+				if global.Type != pboType || global.ByContent != pboType || global.ContentSource != ContentSourceMagic {
+					t.Errorf("global Probe = %+v, want PBO magic discovery", global)
+				}
+
+				if named.ByContent != pboType || named.Relation != RelationConfirmed {
+					t.Errorf("named Probe = %+v, want PBO confirmation", named)
+				}
+
+				return
+			}
+
+			if global.Type != UnknownID || global.ByContent != "" {
+				t.Errorf("global Probe = %+v, want no discovery", global)
+			}
+
+			if named.ByContent != "" || named.Relation != RelationPathOnly {
+				t.Errorf("named Probe = %+v, want only path evidence", named)
+			}
+		})
+	}
+}
+
 // TestProbeRejectsInvalidMP3Frame checks invalid MPEG frame headers produce no content evidence.
 func TestProbeRejectsInvalidMP3Frame(t *testing.T) {
 	t.Parallel()

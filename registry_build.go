@@ -29,7 +29,7 @@ type compiledRegistry struct {
 	pathPatternRefinements []pathPatternRefinement
 	// structuredProbeCapabilities contains compiled non-static detectors.
 	structuredProbeCapabilities []structuredProbeCapability
-	// verifierRequiredPrefix stores the largest relevant content probe bound per path type.
+	// verifierRequiredPrefix stores the byte threshold for missing required content per path type.
 	verifierRequiredPrefix map[TypeID]int
 	// fileNames maps normalized exact basenames to type ids.
 	fileNames map[string]string
@@ -274,7 +274,7 @@ func buildRegistry(
 	return registry, nil
 }
 
-// compileVerifierRequiredPrefixes compiles the maximum relevant probe bound for each path type.
+// compileVerifierRequiredPrefixes compiles the byte thresholds for required path verification.
 func compileVerifierRequiredPrefixes(
 	registry *compiledRegistry,
 ) map[TypeID]int {
@@ -295,16 +295,17 @@ func compileVerifierRequiredPrefixes(
 		}
 	}
 
-	for key := range registry.contextualRefinements {
-		pathRecord, pathOK := registry.byID[string(key.pathType)]
-		contentRecord, contentOK := registry.byID[string(key.contentType)]
-
-		if !pathOK || !contentOK {
+	for key, targetID := range registry.contextualRefinements {
+		// Only confirmation requires the signature.
+		// A refinement can leave the original path type valid,
+		// as with text and binarized materials.
+		if targetID != key.pathType {
 			continue
 		}
 
+		contentRecord := registry.byID[string(key.contentType)]
 		for _, signature := range contentRecord.magic {
-			compiled[pathRecord.typ.ID] = max(compiled[pathRecord.typ.ID], len(signature))
+			compiled[key.pathType] = max(compiled[key.pathType], len(signature))
 		}
 	}
 

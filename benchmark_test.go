@@ -86,6 +86,9 @@ func BenchmarkAnalyze(b *testing.B) {
 	pboPrefix := make([]byte, thoroughPrefixSize)
 	copy(pboPrefix, "\x00sreV")
 
+	rvmatPrefix := make([]byte, thoroughPrefixSize)
+	copy(rvmatPrefix, "ambient[] = {1,1,1,1};")
+
 	testCases := []struct {
 		label   string
 		name    string
@@ -118,6 +121,12 @@ func BenchmarkAnalyze(b *testing.B) {
 			label:   "ThoroughPBO",
 			name:    "archive.pbo",
 			prefix:  pboPrefix,
+			profile: ProfileThorough,
+		},
+		{
+			label:   "ThoroughRVMatText",
+			name:    "material.rvmat",
+			prefix:  rvmatPrefix,
 			profile: ProfileThorough,
 		},
 		{

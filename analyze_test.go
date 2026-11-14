@@ -502,6 +502,82 @@ func TestStructuredVerifierUsesTargetPrefix(t *testing.T) {
 	}
 }
 
+// TestOptionalRAPRefinement checks source and binarized variants of ambiguous extensions.
+func TestOptionalRAPRefinement(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		source   string
+		textID   TypeID
+		binaryID TypeID
+	}{
+		{
+			name:     "surface.rvmat",
+			source:   "ambient[] = {1,1,1,1};",
+			textID:   "bi.rvmat",
+			binaryID: "bi.rvmat.bin",
+		},
+		{
+			name:     "terrain.bisurf",
+			source:   "rough = 0.1;",
+			textID:   "bi.surface.bisurf",
+			binaryID: "bi.surface.bisurf.bin",
+		},
+	}
+
+	for _, testCase := range testCases {
+		testCase := testCase
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			prefix := []byte(testCase.source + strings.Repeat(" ", thoroughPrefixSize-len(testCase.source)))
+			for _, size := range []int{4, len(prefix)} {
+				result := Analyze(testCase.name, prefix[:size], ProfileThorough)
+				if result.Type != testCase.textID ||
+					result.ByPath != testCase.textID ||
+					result.ByContent != "" ||
+					result.Relation != RelationPathOnly ||
+					result.Has(FlagExpectedContentMissing) ||
+					result.Has(FlagIncomplete) != (size < thoroughPrefixSize) {
+					t.Errorf("Analyze with %d bytes = %+v, want source path evidence without RAP", size, result)
+				}
+			}
+
+			binary := Analyze(testCase.name, []byte("\x00raP"), ProfileNormal)
+			if binary.Type != testCase.binaryID ||
+				binary.ByPath != testCase.textID ||
+				binary.ByContent != "bi.rap" ||
+				binary.Relation != RelationRefined ||
+				binary.Flags != 0 {
+				t.Errorf("Analyze RAP = %+v, want complete refinement to %q", binary, testCase.binaryID)
+			}
+		})
+	}
+}
+
+// TestBinPathsRequireRAP checks named RAP binaries still report a missing signature.
+func TestBinPathsRequireRAP(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"config.bin", "mod.bin"} {
+		name := name
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			prefix := []byte("text")
+			short := Analyze(name, prefix[:3], ProfileThorough)
+			complete := Analyze(name, prefix, ProfileThorough)
+
+			if short.Has(FlagExpectedContentMissing) ||
+				!complete.Has(FlagExpectedContentMissing) ||
+				complete.Relation != RelationPathOnly {
+				t.Fatalf("results = %+v and %+v, want missing RAP only with 4 bytes", short, complete)
+			}
+		})
+	}
+}
+
 // TestOptionalPatternRefinementDoesNotRequireContent
 // checks pattern refinement is not treated as required verification.
 func TestOptionalPatternRefinementDoesNotRequireContent(t *testing.T) {

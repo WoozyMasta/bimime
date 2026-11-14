@@ -494,9 +494,12 @@ func TestCompiledVerifierRequiredPrefixes(t *testing.T) {
 		{typeID: "image.edds", want: 4},
 		{typeID: "bi.package.pak", want: 12},
 		{typeID: "bi.animation.anm", want: 16},
+		{typeID: "bi.config.main.bin", want: 4},
+		{typeID: "bi.mod.bin", want: 4},
 		{typeID: "text.cfg", want: 0},
 		{typeID: "text.xml", want: 0},
-		{typeID: "bi.rvmat", want: 4},
+		{typeID: "bi.rvmat", want: 0},
+		{typeID: "bi.surface.bisurf", want: 0},
 		{typeID: "text.sqf", want: 0},
 	}
 

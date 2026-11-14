@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning][].
 
 * Recognize PBO content from the fixed 21-byte properties-entry header,
   including the leading NUL and the little-endian `Vers` marker.
+* Treat RAP as an optional refinement for `.rvmat` and `.bisurf`,
+  so text variants no longer report missing expected content.
 
 ## [0.3.0][] - 2026-04-03
 

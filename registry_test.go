@@ -13,19 +13,6 @@ import (
 func TestProbeContentDetectors(t *testing.T) {
 	t.Parallel()
 
-	edds := make([]byte, 136)
-	copy(edds[:4], "DDS ")
-	copy(edds[128:132], "COPY")
-
-	edds[132] = 4
-
-	modernEDDS := make([]byte, 40)
-	copy(modernEDDS[:4], "DDS ")
-	copy(modernEDDS[36:40], "ENF1")
-
-	genericDDS := make([]byte, 40)
-	copy(genericDDS[:4], "DDS ")
-
 	testCases := []struct {
 		name string
 		data []byte
@@ -36,9 +23,6 @@ func TestProbeContentDetectors(t *testing.T) {
 		{name: "jpeg", data: []byte{0xFF, 0xD8, 0xFF}, want: "image.jpeg"},
 		{name: "gif", data: []byte("GIF89a"), want: "image.gif"},
 		{name: "webp", data: []byte("RIFF\x24\x00\x00\x00WEBP"), want: "image.webp"},
-		{name: "edds", data: edds, want: "image.edds"},
-		{name: "edds-enfusion-marker", data: modernEDDS, want: "image.edds"},
-		{name: "dds-without-edds-marker", data: genericDDS, want: "image.dds"},
 		{name: "ogg", data: []byte("OggS\x00\x02"), want: "audio.ogg"},
 		{name: "mp3-id3", data: []byte("ID3\x04\x00\x00"), want: "audio.mp3"},
 		{name: "wav", data: []byte("RIFF\x24\x00\x00\x00WAVE"), want: "audio.wav"},
@@ -68,6 +52,87 @@ func TestProbeContentDetectors(t *testing.T) {
 
 			if result.ByContent != testCase.want {
 				t.Fatalf("Probe content evidence = %q, want %q", result.ByContent, testCase.want)
+			}
+		})
+	}
+}
+
+// TestDDSFamilyFraming checks DDS headers and both kinds of positive EDDS evidence.
+func TestDDSFamilyFraming(t *testing.T) {
+	t.Parallel()
+
+	dds := makeDDSFixture("DXT1", 136)
+	legacy := append([]byte(nil), dds...)
+	copy(legacy[128:], "COPY\x08\x00\x00\x00")
+
+	dx10 := makeDDSFixture("DX10", 156)
+	legacyDX10 := append([]byte(nil), dx10...)
+	copy(legacyDX10[148:], "LZ4 \x08\x00\x00\x00")
+
+	modern := makeDDSFixture("DXT1", 128)
+	copy(modern[36:40], "ENF1")
+
+	modernDX10 := makeDDSFixture("DX10", 148)
+	copy(modernDX10[36:40], "ENF1")
+
+	badHeaderSize := append([]byte(nil), modern...)
+	badHeaderSize[4] = 123
+
+	badPixelSize := append([]byte(nil), legacy...)
+	badPixelSize[76] = 31
+
+	negativeBlockSize := append([]byte(nil), legacy...)
+	negativeBlockSize[135] = 0x80
+
+	ignoredFourCC := append([]byte(nil), legacy...)
+	ignoredFourCC[80] = 0x40 // DDPF_RGB; dwFourCC is unused.
+	copy(ignoredFourCC[84:88], "DX10")
+
+	testCases := []struct {
+		name   string
+		prefix []byte
+		want   TypeID
+	}{
+		{name: "magic only", prefix: dds[:4]},
+		{name: "truncated basic header", prefix: dds[:127]},
+		{name: "truncated DX10 header", prefix: dx10[:147]},
+		{name: "truncated ENF1 header", prefix: modern[:40]},
+		{name: "truncated DX10 ENF1 header", prefix: modernDX10[:147]},
+		{name: "invalid DDS header size with ENF1", prefix: badHeaderSize},
+		{name: "invalid pixel format size with COPY", prefix: badPixelSize},
+		{name: "DDS header", prefix: dds[:128], want: "image.dds"},
+		{name: "DX10 DDS header", prefix: dx10[:148], want: "image.dds"},
+		{name: "DX10 DDS full probe", prefix: dx10, want: "image.dds"},
+		{name: "ENF1 header", prefix: modern, want: "image.edds"},
+		{name: "DX10 ENF1 header", prefix: modernDX10, want: "image.edds"},
+		{name: "COPY descriptor", prefix: legacy, want: "image.edds"},
+		{name: "DX10 LZ4 descriptor", prefix: legacyDX10, want: "image.edds"},
+		{name: "truncated COPY descriptor", prefix: legacy[:135], want: "image.dds"},
+		{name: "truncated DX10 LZ4 descriptor", prefix: legacyDX10[:155], want: "image.dds"},
+		{name: "negative block size", prefix: negativeBlockSize, want: "image.dds"},
+		{name: "DX10 without FourCC flag uses base offset", prefix: ignoredFourCC, want: "image.edds"},
+	}
+
+	for _, testCase := range testCases {
+		testCase := testCase
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			result := Probe("", testCase.prefix)
+			if result.ByContent != testCase.want ||
+				result.Has(FlagIncomplete) != (len(testCase.prefix) < 156) {
+				t.Fatalf(
+					"Probe = %+v, want content %q for %d bytes",
+					result, testCase.want, len(testCase.prefix),
+				)
+			}
+
+			if testCase.want != "" &&
+				(result.Type != testCase.want || result.ContentSource != ContentSourceStructure) {
+				t.Fatalf(
+					"Probe = %+v, want structured evidence for %q",
+					result, testCase.want,
+				)
 			}
 		})
 	}
@@ -490,8 +555,8 @@ func TestCompiledVerifierRequiredPrefixes(t *testing.T) {
 		want   int
 	}{
 		{typeID: "image.png", want: 8},
-		{typeID: "image.dds", want: 4},
-		{typeID: "image.edds", want: 4},
+		{typeID: "image.dds", want: 148},
+		{typeID: "image.edds", want: 148},
 		{typeID: "bi.package.pak", want: 12},
 		{typeID: "bi.animation.anm", want: 16},
 		{typeID: "bi.config.main.bin", want: 4},
@@ -541,7 +606,7 @@ func TestStructuredProbeEvidenceSource(t *testing.T) {
 		},
 		{
 			name: "DDS",
-			data: []byte("DDS "),
+			data: makeDDSFixture("DXT1", 128),
 			want: "image.dds",
 		},
 	}
@@ -777,4 +842,28 @@ func TestBuildRegistryRejectsIncompatibleContextualRefinement(t *testing.T) {
 	if err == nil || !errors.Is(err, errInvalidRegistry) {
 		t.Fatalf("buildRegistry error = %v, want invalid contextual refinement error", err)
 	}
+}
+
+// makeDDSFixture encodes a 4x4 BC1 texture header surrounded by the requested prefix budget.
+func makeDDSFixture(fourCC string, size int) []byte {
+	prefix := make([]byte, size)
+	copy(prefix[:4], "DDS ")
+
+	prefix[4] = 124    // DDS_HEADER size.
+	prefix[8] = 0x07   // DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH.
+	prefix[9] = 0x10   // DDSD_PIXELFORMAT.
+	prefix[12] = 4     // Height.
+	prefix[16] = 4     // Width.
+	prefix[76] = 32    // DDS_PIXELFORMAT size.
+	prefix[80] = 4     // DDPF_FOURCC.
+	prefix[109] = 0x10 // DDSCAPS_TEXTURE.
+	copy(prefix[84:88], fourCC)
+
+	if fourCC == "DX10" {
+		prefix[128] = 71 // DXGI_FORMAT_BC1_UNORM.
+		prefix[132] = 3  // D3D10_RESOURCE_DIMENSION_TEXTURE2D.
+		prefix[140] = 1  // Array size.
+	}
+
+	return prefix
 }

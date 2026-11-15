@@ -471,7 +471,8 @@ func TestStructuredVerifierUsesTargetPrefix(t *testing.T) {
 		name       string
 		verifySize int
 	}{
-		{name: "texture.dds", verifySize: 4},
+		{name: "texture.dds", verifySize: 148},
+		{name: "texture.edds", verifySize: 148},
 		{name: "archive.pak", verifySize: 12},
 		{name: "animation.anm", verifySize: 16},
 	}

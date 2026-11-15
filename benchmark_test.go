@@ -89,6 +89,9 @@ func BenchmarkAnalyze(b *testing.B) {
 	rvmatPrefix := make([]byte, thoroughPrefixSize)
 	copy(rvmatPrefix, "ambient[] = {1,1,1,1};")
 
+	eddsPrefix := makeDDSFixture("DX10", 156)
+	copy(eddsPrefix[148:], "COPY\x08\x00\x00\x00")
+
 	testCases := []struct {
 		label   string
 		name    string
@@ -127,6 +130,12 @@ func BenchmarkAnalyze(b *testing.B) {
 			label:   "ThoroughRVMatText",
 			name:    "material.rvmat",
 			prefix:  rvmatPrefix,
+			profile: ProfileThorough,
+		},
+		{
+			label:   "ThoroughEDDSDX10",
+			name:    "texture.edds",
+			prefix:  eddsPrefix,
 			profile: ProfileThorough,
 		},
 		{

@@ -13,7 +13,7 @@ import (
 
 const (
 	// thoroughPrefixSize covers the largest global binary probe, including DX10 EDDS.
-	thoroughPrefixSize = 156
+	thoroughPrefixSize = eddsProbePrefixSize
 	// semanticPrefixSize bounds path-scoped text pattern probes.
 	semanticPrefixSize = 4096
 	// maxConsecutiveEmptyReads prevents broken readers from spinning forever.

@@ -14,8 +14,20 @@ import (
 // maxShortDescriptionLen bounds the rune count of returned short descriptions.
 const maxShortDescriptionLen = 60
 
-// eddsEnfusionMarker is Reserved1[1] encoded as a little-endian FourCC.
-const eddsEnfusionMarker uint32 = 0x31464E45
+const (
+	// ddsHeaderSize is the size of DDS_HEADER after the four-byte magic.
+	ddsHeaderSize = 124
+	// ddsPixelFormatSize is the size of DDS_PIXELFORMAT inside DDS_HEADER.
+	ddsPixelFormatSize = 32
+	// ddsBasePrefixSize includes the magic and DDS_HEADER.
+	ddsBasePrefixSize = 4 + ddsHeaderSize
+	// ddsDX10PrefixSize includes the optional 20-byte DDS_HEADER_DXT10.
+	ddsDX10PrefixSize = ddsBasePrefixSize + 20
+	// eddsBlockHeaderSize includes the marker and signed size of an EDDS block.
+	eddsBlockHeaderSize = 8
+	// eddsProbePrefixSize covers the largest header and first block descriptor.
+	eddsProbePrefixSize = ddsDX10PrefixSize + eddsBlockHeaderSize
+)
 
 const (
 	// probeDiscover allows a probe to classify content without path evidence.
@@ -130,11 +142,12 @@ var builtinStructuredProbeCapabilities = []structuredProbeCapability{
 	},
 	{
 		kind:           structuredProbeDDS,
-		requiredPrefix: 156,
+		requiredPrefix: eddsProbePrefixSize,
 		source:         ContentSourceStructure,
+		// Leave room for DX10 before reporting a missing header.
 		targets: []structuredProbeTarget{
-			{typeID: "image.dds", verifyPrefix: 4},
-			{typeID: "image.edds", verifyPrefix: 4},
+			{typeID: "image.dds", verifyPrefix: ddsDX10PrefixSize},
+			{typeID: "image.edds", verifyPrefix: ddsDX10PrefixSize},
 		},
 	},
 }
@@ -617,98 +630,49 @@ func detectMP3TypeID(prefix []byte) (string, bool) {
 	return "audio.mp3", true
 }
 
-// detectDDSFamilyTypeID disambiguates DDS vs EDDS for payloads with DDS magic.
+// detectDDSFamilyTypeID checks DDS framing before looking for positive EDDS markers.
 func detectDDSFamilyTypeID(prefix []byte) (string, bool) {
-	if len(prefix) < 4 {
+	if len(prefix) < ddsBasePrefixSize || string(prefix[:4]) != "DDS " {
 		return "", false
 	}
 
-	if prefix[0] != 'D' || prefix[1] != 'D' || prefix[2] != 'S' || prefix[3] != ' ' {
+	if binary.LittleEndian.Uint32(prefix[4:8]) != ddsHeaderSize ||
+		binary.LittleEndian.Uint32(prefix[76:80]) != ddsPixelFormatSize {
 		return "", false
 	}
 
-	if isEDDSPrefix(prefix) {
+	// dwFourCC is meaningful only when DDPF_FOURCC is set in the pixel format flags.
+	offset := ddsBasePrefixSize
+	if binary.LittleEndian.Uint32(prefix[80:84])&0x04 != 0 && string(prefix[84:88]) == "DX10" {
+		offset = ddsDX10PrefixSize
+	}
+
+	if len(prefix) < offset {
+		return "", false
+	}
+
+	// ENF1 occupies Reserved1[1]. Files without it can still carry an EDDS block table.
+	if string(prefix[36:40]) == "ENF1" || hasEDDSBlockHeader(prefix[offset:]) {
 		return "image.edds", true
 	}
 
 	return "image.dds", true
 }
 
-// isEDDSPrefix reports positive EDDS markers without treating their absence as DDS proof.
-func isEDDSPrefix(prefix []byte) bool {
-	// DDS magic and the header fields place Reserved1[1] at bytes 36 through 39.
-	const (
-		reserved1SecondOffset = 36
-		reserved1SecondEnd    = reserved1SecondOffset + 4
-	)
-
-	if len(prefix) >= reserved1SecondEnd &&
-		binary.LittleEndian.Uint32(prefix[reserved1SecondOffset:reserved1SecondEnd]) == eddsEnfusionMarker {
-		return true
-	}
-
-	offset, ok := eddsBlockTableOffset(prefix)
-	if !ok || len(prefix) < offset+8 {
+// hasEDDSBlockHeader checks the first block table entry without reading the block data.
+func hasEDDSBlockHeader(data []byte) bool {
+	if len(data) < eddsBlockHeaderSize {
 		return false
 	}
 
-	if !isEddsBlockMagic(prefix[offset : offset+4]) {
+	switch string(data[:4]) {
+	case "COPY", "LZ4 ":
+		// The on-disk size is a signed 32-bit value and must be nonnegative.
+		return binary.LittleEndian.Uint32(data[4:8]) <= 0x7FFFFFFF
+
+	default:
 		return false
 	}
-
-	size := binary.LittleEndian.Uint32(prefix[offset+4 : offset+8])
-
-	return size <= 0x7FFFFFFF
-}
-
-// eddsBlockTableOffset returns first block-table offset and whether it is readable.
-func eddsBlockTableOffset(prefix []byte) (int, bool) {
-	if len(prefix) < 4 {
-		return 0, false
-	}
-
-	if prefix[0] != 'D' || prefix[1] != 'D' || prefix[2] != 'S' || prefix[3] != ' ' {
-		return 0, false
-	}
-
-	if len(prefix) < 88 {
-		return 0, false
-	}
-
-	if prefix[84] == 'D' && prefix[85] == 'X' && prefix[86] == '1' && prefix[87] == '0' {
-		const offsetDX10 = 4 + 124 + 20 // DDS magic + header + DX10 header.
-
-		if len(prefix) < offsetDX10+8 {
-			return 0, false
-		}
-
-		return offsetDX10, true
-	}
-
-	const offset = 4 + 124 // DDS magic + header.
-
-	if len(prefix) < offset+8 {
-		return 0, false
-	}
-
-	return offset, true
-}
-
-// isEddsBlockMagic reports whether 4-byte value is known EDDS block marker.
-func isEddsBlockMagic(data []byte) bool {
-	if len(data) < 4 {
-		return false
-	}
-
-	if data[0] == 'C' && data[1] == 'O' && data[2] == 'P' && data[3] == 'Y' {
-		return true
-	}
-
-	if data[0] == 'L' && data[1] == 'Z' && data[2] == '4' && data[3] == ' ' {
-		return true
-	}
-
-	return false
 }
 
 // extensionKey returns normalized extension without leading dot.

@@ -196,7 +196,6 @@ var registryDefinitions = []registryRecord{
 			Extensions:  []string{"dds"},
 			Traits:      TraitBinary | TraitImage,
 		},
-		magic: [][]byte{[]byte("DDS ")},
 	},
 	{
 		specificity: 1,

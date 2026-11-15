@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning][].
   including the leading NUL and the little-endian `Vers` marker.
 * Treat RAP as an optional refinement for `.rvmat` and `.bisurf`,
   so text variants no longer report missing expected content.
+* Require complete DDS headers for DDS/EDDS content detection
+  and honor the pixel-format FourCC flag
+  when locating EDDS block descriptors in DX10 files.
 
 ## [0.3.0][] - 2026-04-03
 

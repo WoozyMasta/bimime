@@ -275,28 +275,116 @@ func readPrefix(reader io.Reader, limit int) ([]byte, error) {
 
 // matchRecordPatterns reports whether a record's semantic verifier matches the prefix.
 func matchRecordPatterns(record *registryRecord, prefix []byte) bool {
-	if record.contentHint != "" && !containsFoldASCII(prefix, record.contentHint) {
-		return false
+	matchPrefix := prefix
+	checkCfgTokens := false
+
+	if record.contentHint != "" {
+		index := indexFoldASCII(prefix, record.contentHint)
+		if index < 0 {
+			return false
+		}
+
+		if record.typ.ID == "bi.model.cfg" {
+			end := index + len(record.contentHint)
+			code := prefix[:end]
+
+			if bytes.IndexByte(code, '/') >= 0 || bytes.IndexByte(code, '"') >= 0 {
+				return matchCfgModelsTokens(prefix)
+			}
+
+			// Only this candidate is known to be outside comments and strings.
+			// Include its next byte so the regexp can check the word boundary.
+			matchPrefix = prefix[:min(len(prefix), end+1)]
+			checkCfgTokens = true
+		}
 	}
 
 	for _, pattern := range record.contentPatterns {
-		if pattern.Match(prefix) {
+		if pattern.Match(matchPrefix) {
 			return true
+		}
+	}
+
+	return checkCfgTokens && matchCfgModelsTokens(prefix)
+}
+
+// matchCfgModelsTokens looks for class and CfgModels tokens separated by layout.
+func matchCfgModelsTokens(prefix []byte) bool {
+	afterClass := false
+
+	for len(prefix) > 0 {
+		switch prefix[0] {
+		case ' ', '\t', '\n', '\r', '\f':
+			prefix = prefix[1:]
+
+		case '/':
+			switch {
+			case bytes.HasPrefix(prefix, []byte("//")):
+				end := bytes.IndexAny(prefix[2:], "\r\n")
+				if end < 0 {
+					return false
+				}
+
+				prefix = prefix[end+2:]
+
+			case bytes.HasPrefix(prefix, []byte("/*")):
+				end := bytes.Index(prefix[2:], []byte("*/"))
+				if end < 0 {
+					return false
+				}
+
+				prefix = prefix[end+4:]
+
+			default:
+				afterClass = false
+				prefix = prefix[1:]
+			}
+
+		case '"':
+			// A doubled quote starts an adjacent quoted span, keeping both spans opaque.
+			end := bytes.IndexAny(prefix[1:], "\"\r\n")
+			if end < 0 {
+				return false
+			}
+
+			afterClass = false
+			prefix = prefix[end+2:]
+
+		default:
+			end := 0
+			for end < len(prefix) && isCfgPatternWordByte(prefix[end]) {
+				end++
+			}
+
+			word := prefix[:end]
+			if afterClass && bytes.EqualFold(word, []byte("cfgmodels")) {
+				return true
+			}
+
+			afterClass = bytes.EqualFold(word, []byte("class"))
+			prefix = prefix[max(1, end):]
 		}
 	}
 
 	return false
 }
 
-// containsFoldASCII checks for an ASCII case-insensitive literal without allocation.
-func containsFoldASCII(data []byte, literal string) bool {
+// isCfgPatternWordByte reports ASCII word bytes for the class declaration pattern.
+func isCfgPatternWordByte(value byte) bool {
+	lower := foldASCII(value)
+
+	return lower >= 'a' && lower <= 'z' || value >= '0' && value <= '9' || value == '_'
+}
+
+// indexFoldASCII returns the first ASCII case-insensitive literal match, or -1.
+func indexFoldASCII(data []byte, literal string) int {
 	if literal == "" {
-		return true
+		return 0
 	}
 
 	limit := len(data) - len(literal)
 	if limit < 0 {
-		return false
+		return -1
 	}
 
 	first := foldASCII(literal[0])
@@ -309,7 +397,7 @@ func containsFoldASCII(data []byte, literal string) bool {
 		}
 
 		if lower < 0 && upper < 0 {
-			return false
+			return -1
 		}
 
 		if lower < 0 || upper >= 0 && upper < lower {
@@ -329,13 +417,13 @@ func containsFoldASCII(data []byte, literal string) bool {
 		}
 
 		if matched {
-			return true
+			return offset
 		}
 
 		offset++
 	}
 
-	return false
+	return -1
 }
 
 // foldASCII lowercases one ASCII uppercase letter.

@@ -80,6 +80,9 @@ func BenchmarkAnalyze(b *testing.B) {
 	patternPrefix := make([]byte, semanticPrefixSize)
 	copy(patternPrefix, "class CfgModels { class Test {}; };")
 
+	commentedPatternPrefix := make([]byte, semanticPrefixSize)
+	copy(commentedPatternPrefix, "/* class CfgModels {}; */\nclass/* separator */CfgModels { class Test {}; };")
+
 	thoroughPrefix := make([]byte, thoroughPrefixSize)
 	copy(thoroughPrefix, []byte{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A})
 
@@ -142,6 +145,12 @@ func BenchmarkAnalyze(b *testing.B) {
 			label:   "ThoroughPattern4K",
 			name:    "vehicle.cfg",
 			prefix:  patternPrefix,
+			profile: ProfileThorough,
+		},
+		{
+			label:   "ThoroughPatternComment4K",
+			name:    "vehicle.cfg",
+			prefix:  commentedPatternPrefix,
 			profile: ProfileThorough,
 		},
 		{

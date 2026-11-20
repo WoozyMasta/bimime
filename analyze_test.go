@@ -242,6 +242,55 @@ func TestAnalyzePatternHintPreservesRegexpSemantics(t *testing.T) {
 	}
 }
 
+// TestAnalyzeCfgModelsComments checks that only declaration tokens contribute model config evidence.
+func TestAnalyzeCfgModelsComments(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		text string
+		want TypeID
+	}{
+		{name: "line comment", text: "// class CfgModels {}", want: "text.cfg"},
+		{name: "block comment", text: "/* class CfgModels {} */", want: "text.cfg"},
+		{name: "multiline block", text: "/* first line\nclass CfgModels {} */", want: "text.cfg"},
+		{name: "truncated block", text: "/* class CfgModels {", want: "text.cfg"},
+		{name: "quoted declaration", text: "value = \"class CfgModels\";", want: "text.cfg"},
+		{name: "quoted comment marker", text: "value = \"/*\"; // class CfgModels", want: "text.cfg"},
+		{name: "quoted double quote", text: "value = \"\"\"class CfgModels\"\"\";", want: "text.cfg"},
+		{name: "after line comment", text: "// class CfgModels {}\r\nclass CfgModels {};", want: "bi.model.cfg"},
+		{name: "after CR comment", text: "// prefix\rclass CfgModels {};", want: "bi.model.cfg"},
+		{name: "after block comment", text: "/* class CfgModels {} */ class CfgModels {};", want: "bi.model.cfg"},
+		{name: "after quoted slash", text: "value = \"//\"; class CfgModels {};", want: "bi.model.cfg"},
+		{name: "after quoted block", text: "value = \"/*\"; class CfgModels {};", want: "bi.model.cfg"},
+		{name: "block between tokens", text: "cLaSs/* separator */CfGmOdElS {};", want: "bi.model.cfg"},
+		{name: "line comment between tokens", text: "class// separator\nCfgModels {};", want: "bi.model.cfg"},
+		{name: "split identifier", text: "class Cfg/* separator */Models {};", want: "text.cfg"},
+		{name: "longer identifier", text: "myclass/* separator */CfgModels {};", want: "text.cfg"},
+		{name: "punctuation between tokens", text: "class/* separator */; CfgModels {};", want: "text.cfg"},
+		{name: "name use before declaration", text: "value = CfgModels; class CfgModels {};", want: "bi.model.cfg"},
+		{name: "name use before comment", text: "value = CfgModels; // class CfgModels {};", want: "text.cfg"},
+	}
+
+	for _, testCase := range testCases {
+		testCase := testCase
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			prefix := []byte(testCase.text)
+			result := Analyze("vehicle.cfg", prefix, ProfileThorough)
+
+			if result.Type != testCase.want {
+				t.Fatalf("Analyze = %+v, want type %q", result, testCase.want)
+			}
+
+			if !bytes.Equal(prefix, []byte(testCase.text)) {
+				t.Fatal("Analyze modified the input prefix")
+			}
+		})
+	}
+}
+
 // TestAnalyzeHonorsRequiredPrefixBudget checks extra caller bytes do not exceed the planned probe budget.
 func TestAnalyzeHonorsRequiredPrefixBudget(t *testing.T) {
 	t.Parallel()

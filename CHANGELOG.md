@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning][].
 * Require complete DDS headers for DDS/EDDS content detection
   and honor the pixel-format FourCC flag
   when locating EDDS block descriptors in DX10 files.
+* Ignore `CfgModels` inside comments and quoted values.
+  Allow comments between `class` and the declaration name.
 
 ## [0.3.0][] - 2026-04-03
 

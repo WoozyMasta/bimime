@@ -41,12 +41,13 @@ type compiledRegistry struct {
 
 // registryRecord stores one runtime registry record with optional magic signatures.
 type registryRecord struct {
-	contentPatterns []*regexp.Regexp // contentPatterns match path-scoped semantic refinements.
-	contentHint     string           // contentHint is a required case-insensitive literal shared by the patterns.
-	magic           [][]byte         // magic lists static signatures for this type.
-	typ             Type             // typ is the public descriptor with explicit classification metadata.
-	magicScope      probeScope       // magicScope controls whether static signatures discover or verify this type.
-	specificity     uint8            // specificity ranks variants within a compatible family.
+	contentPatterns     []*regexp.Regexp // contentPatterns match path-scoped semantic refinements.
+	contentHint         string           // contentHint is a required case-insensitive literal shared by the patterns.
+	magic               [][]byte         // magic lists static signatures for this type.
+	typ                 Type             // typ is the public descriptor with explicit classification metadata.
+	magicScope          probeScope       // magicScope controls whether static signatures discover or verify this type.
+	specificity         uint8            // specificity ranks variants within a compatible family.
+	familyMagicOptional bool             // familyMagicOptional makes family signatures optional for this path type.
 }
 
 // magicMatch stores one signature mapped to a type id for probing.
@@ -290,6 +291,10 @@ func compileVerifierRequiredPrefixes(
 	compiled := make(map[TypeID]int, len(registry.records))
 	for index := range registry.records {
 		record := &registry.records[index]
+		if record.familyMagicOptional {
+			continue
+		}
+
 		if required := familyPrefixes[record.typ.Family]; required > 0 {
 			compiled[record.typ.ID] = required
 		}

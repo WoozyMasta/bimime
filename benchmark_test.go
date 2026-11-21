@@ -107,6 +107,11 @@ func BenchmarkAnalyze(b *testing.B) {
 			profile: ProfileFast,
 		},
 		{
+			label:   "FastEBO",
+			name:    "archive.ebo",
+			profile: ProfileFast,
+		},
+		{
 			label:   "NormalPathOnly",
 			name:    "script.sqf",
 			profile: ProfileNormal,
@@ -126,6 +131,12 @@ func BenchmarkAnalyze(b *testing.B) {
 		{
 			label:   "ThoroughPBO",
 			name:    "archive.pbo",
+			prefix:  pboPrefix,
+			profile: ProfileThorough,
+		},
+		{
+			label:   "ThoroughEBO",
+			name:    "archive.ebo",
 			prefix:  pboPrefix,
 			profile: ProfileThorough,
 		},

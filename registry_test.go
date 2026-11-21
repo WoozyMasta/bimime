@@ -279,6 +279,8 @@ func TestAnalyzePathMappings(t *testing.T) {
 	}{
 		{name: "x.rvmat", want: "bi.rvmat"},
 		{name: "x.bisurf", want: "bi.surface.bisurf"},
+		{name: "archive.ebo", want: "bi.ebo"},
+		{name: "addons\\archive.EBO", want: "bi.ebo"},
 		{name: "x.jpg", want: "image.jpeg"},
 		{name: "x.xlsx", want: "application.xlsx"},
 		{name: "x.P3D", want: "bi.p3d"},
@@ -301,6 +303,41 @@ func TestAnalyzePathMappings(t *testing.T) {
 				t.Fatalf("Analyze(%q) = %q, want %q", testCase.name, got, testCase.want)
 			}
 		})
+	}
+}
+
+// TestAnalyzeEBO checks extension evidence with and without a shared PBO header.
+func TestAnalyzeEBO(t *testing.T) {
+	t.Parallel()
+
+	const path = "archive.ebo"
+
+	header := make([]byte, thoroughPrefixSize)
+	copy(header, "\x00sreV")
+
+	pathOnly := Result{
+		Type:     "bi.ebo",
+		ByPath:   "bi.ebo",
+		Relation: RelationPathOnly,
+	}
+	for _, profile := range []Profile{ProfileFast, ProfileNormal} {
+		if got := Analyze(path, header, profile); got != pathOnly {
+			t.Errorf("Analyze profile %d = %+v, want %+v", profile, got, pathOnly)
+		}
+	}
+
+	pathOnly.RequiredPrefix = thoroughPrefixSize
+	if got := Probe(path, make([]byte, thoroughPrefixSize)); got != pathOnly {
+		t.Errorf("Probe without a shared header = %+v, want %+v", got, pathOnly)
+	}
+
+	refined := pathOnly
+	refined.ByContent = "bi.pbo"
+	refined.ContentSource = ContentSourceMagic
+	refined.Relation = RelationRefined
+
+	if got := Probe(path, header); got != refined {
+		t.Errorf("Probe with a shared header = %+v, want %+v", got, refined)
 	}
 }
 
@@ -394,6 +431,7 @@ func TestRegistryFormatTraits(t *testing.T) {
 		avoid  Trait
 	}{
 		{typeID: "bi.pbo", want: TraitBinary | TraitContainer | TraitArchive},
+		{typeID: "bi.ebo", want: TraitBinary | TraitContainer | TraitArchive},
 		{typeID: "bi.package.pak", want: TraitBinary | TraitContainer | TraitArchive},
 		{typeID: "bi.audio.snd", want: TraitBinary | TraitAudio | TraitContainer},
 		{typeID: "bi.world.smd", want: TraitBinary | TraitContainer},
@@ -557,6 +595,8 @@ func TestCompiledVerifierRequiredPrefixes(t *testing.T) {
 		{typeID: "image.png", want: 8},
 		{typeID: "image.dds", want: 148},
 		{typeID: "image.edds", want: 148},
+		{typeID: "bi.pbo", want: 21},
+		{typeID: "bi.ebo", want: 0},
 		{typeID: "bi.package.pak", want: 12},
 		{typeID: "bi.animation.anm", want: 16},
 		{typeID: "bi.config.main.bin", want: 4},

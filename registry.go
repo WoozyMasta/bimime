@@ -115,6 +115,18 @@ var registryDefinitions = []registryRecord{
 		},
 	},
 	{
+		specificity:         1,
+		familyMagicOptional: true,
+		typ: Type{
+			ID:          "bi.ebo",
+			Family:      "bi.pbo",
+			MIME:        "application/x-bohemia-ebo",
+			Description: "EBO archive format",
+			Extensions:  []string{"ebo"},
+			Traits:      TraitBinary | TraitContainer | TraitArchive,
+		},
+	},
+	{
 		typ: Type{
 			ID:          "image.paa",
 			MIME:        "image/x-bohemia-paa",

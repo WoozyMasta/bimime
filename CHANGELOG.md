@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning][].
 
 ## Unreleased
 
+### Added
+
+* Recognize `.ebo` archives by extension and retain that type
+  when the content has a shared PBO header.
+
 ### Fixed
 
 * Recognize PBO content from the fixed 21-byte properties-entry header,

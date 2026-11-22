@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning][].
 
 * Recognize `.ebo` archives by extension and retain that type
   when the content has a shared PBO header.
+* Recognize KTX and KTX2 texture containers by extension and file identifier.
 
 ### Fixed
 

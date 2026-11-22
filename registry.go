@@ -222,6 +222,26 @@ var registryDefinitions = []registryRecord{
 	},
 	{
 		typ: Type{
+			ID:          "image.ktx",
+			MIME:        "image/ktx",
+			Description: "Khronos KTX 1 texture container",
+			Extensions:  []string{"ktx"},
+			Traits:      TraitBinary | TraitImage | TraitContainer,
+		},
+		magic: [][]byte{[]byte("\xABKTX 11\xBB\r\n\x1A\n")},
+	},
+	{
+		typ: Type{
+			ID:          "image.ktx2",
+			MIME:        "image/ktx2",
+			Description: "Khronos KTX 2 texture container",
+			Extensions:  []string{"ktx2"},
+			Traits:      TraitBinary | TraitImage | TraitContainer,
+		},
+		magic: [][]byte{[]byte("\xABKTX 20\xBB\r\n\x1A\n")},
+	},
+	{
+		typ: Type{
 			ID:          "audio.ogg",
 			MIME:        "audio/ogg",
 			Description: "Ogg audio stream",

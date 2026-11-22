@@ -57,6 +57,81 @@ func TestProbeContentDetectors(t *testing.T) {
 	}
 }
 
+// TestKTXContentEvidence checks independent KTX identifiers and the verification boundary.
+func TestKTXContentEvidence(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		path        string
+		otherPath   string
+		typeID      TypeID
+		otherTypeID TypeID
+		signature   []byte
+	}{
+		{
+			path:        "texture.ktx",
+			otherPath:   "texture.ktx2",
+			typeID:      "image.ktx",
+			otherTypeID: "image.ktx2",
+			signature:   []byte{0xAB, 'K', 'T', 'X', ' ', '1', '1', 0xBB, '\r', '\n', 0x1A, '\n'},
+		},
+		{
+			path:        "texture.ktx2",
+			otherPath:   "texture.ktx",
+			typeID:      "image.ktx2",
+			otherTypeID: "image.ktx",
+			signature:   []byte{0xAB, 'K', 'T', 'X', ' ', '2', '0', 0xBB, '\r', '\n', 0x1A, '\n'},
+		},
+	}
+
+	for _, testCase := range testCases {
+		testCase := testCase
+		t.Run(testCase.path, func(t *testing.T) {
+			t.Parallel()
+
+			contentOnly := Result{
+				Type:           testCase.typeID,
+				ByContent:      testCase.typeID,
+				Relation:       RelationContentOnly,
+				ContentSource:  ContentSourceMagic,
+				Flags:          FlagIncomplete,
+				RequiredPrefix: thoroughPrefixSize,
+			}
+			if got := Probe("", testCase.signature); got != contentOnly {
+				t.Errorf("Probe without name = %+v, want %+v", got, contentOnly)
+			}
+
+			confirmed := contentOnly
+			confirmed.ByPath = testCase.typeID
+			confirmed.Relation = RelationConfirmed
+
+			if got := Probe(testCase.path, testCase.signature); got != confirmed {
+				t.Errorf("Probe matching extension = %+v, want %+v", got, confirmed)
+			}
+
+			conflict := contentOnly
+			conflict.ByPath = testCase.otherTypeID
+			conflict.Relation = RelationConflict
+
+			if got := Probe(testCase.otherPath, testCase.signature); got != conflict {
+				t.Errorf("Probe other KTX extension = %+v, want %+v", got, conflict)
+			}
+
+			damaged := append([]byte(nil), testCase.signature...)
+			damaged[11] = 0
+			short := Probe(testCase.path, damaged[:11])
+			full := Probe(testCase.path, damaged)
+
+			if short.ByContent != "" ||
+				short.Has(FlagExpectedContentMissing) ||
+				full.ByContent != "" ||
+				!full.Has(FlagExpectedContentMissing) {
+				t.Errorf("Probe results = %+v and %+v, want rejection only at 12 bytes", short, full)
+			}
+		})
+	}
+}
+
 // TestDDSFamilyFraming checks DDS headers and both kinds of positive EDDS evidence.
 func TestDDSFamilyFraming(t *testing.T) {
 	t.Parallel()
@@ -282,6 +357,8 @@ func TestAnalyzePathMappings(t *testing.T) {
 		{name: "archive.ebo", want: "bi.ebo"},
 		{name: "addons\\archive.EBO", want: "bi.ebo"},
 		{name: "x.jpg", want: "image.jpeg"},
+		{name: "texture.ktx", want: "image.ktx"},
+		{name: "assets/texture.KTX2", want: "image.ktx2"},
 		{name: "x.xlsx", want: "application.xlsx"},
 		{name: "x.P3D", want: "bi.p3d"},
 		{name: "config.cpp", want: "bi.config.main.cpp"},
@@ -436,6 +513,8 @@ func TestRegistryFormatTraits(t *testing.T) {
 		{typeID: "bi.audio.snd", want: TraitBinary | TraitAudio | TraitContainer},
 		{typeID: "bi.world.smd", want: TraitBinary | TraitContainer},
 		{typeID: "image.edds", want: TraitBinary | TraitImage | TraitContainer},
+		{typeID: "image.ktx", want: TraitBinary | TraitImage | TraitContainer},
+		{typeID: "image.ktx2", want: TraitBinary | TraitImage | TraitContainer},
 		{typeID: "image.webp", want: TraitBinary | TraitImage | TraitContainer},
 		{typeID: "audio.ogg", want: TraitBinary | TraitAudio | TraitContainer},
 		{typeID: "audio.wav", want: TraitBinary | TraitAudio | TraitContainer},

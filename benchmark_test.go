@@ -95,6 +95,9 @@ func BenchmarkAnalyze(b *testing.B) {
 	eddsPrefix := makeDDSFixture("DX10", 156)
 	copy(eddsPrefix[148:], "COPY\x08\x00\x00\x00")
 
+	ktx2Prefix := make([]byte, thoroughPrefixSize)
+	copy(ktx2Prefix, "\xABKTX 20\xBB\r\n\x1A\n")
+
 	testCases := []struct {
 		label   string
 		name    string
@@ -150,6 +153,12 @@ func BenchmarkAnalyze(b *testing.B) {
 			label:   "ThoroughEDDSDX10",
 			name:    "texture.edds",
 			prefix:  eddsPrefix,
+			profile: ProfileThorough,
+		},
+		{
+			label:   "ThoroughKTX2",
+			name:    "texture.ktx2",
+			prefix:  ktx2Prefix,
 			profile: ProfileThorough,
 		},
 		{

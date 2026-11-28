@@ -19,8 +19,8 @@ type compiledRegistry struct {
 	byID map[string]registryRecord
 	// byExtension indexes entries by normalized extension.
 	byExtension map[string]registryRecord
-	// magic contains static signature matches in deterministic order.
-	magic []magicMatch
+	// magicByFirstByte groups static signatures by first byte, longest first within each group.
+	magicByFirstByte [256][]magicMatch
 	// normalProbes contains path-scoped refinements enabled by ProfileNormal.
 	normalProbes map[TypeID]normalProbeCapability
 	// contextualRefinements maps path and content evidence to a refined type.
@@ -240,8 +240,15 @@ func buildRegistry(
 		return compiledRegistry{}, err
 	}
 
-	registry.magic = buildMagicIndex(registry.records)
-	for _, match := range registry.magic {
+	magic := buildMagicIndex(registry.records)
+	if err := validateMagicIndex(magic); err != nil {
+		return compiledRegistry{}, err
+	}
+
+	for _, match := range magic {
+		first := match.signature[0]
+		registry.magicByFirstByte[first] = append(registry.magicByFirstByte[first], match)
+
 		if match.scope == probeDiscover {
 			registry.thoroughPrefix = max(registry.thoroughPrefix, len(match.signature))
 		}
@@ -251,10 +258,6 @@ func buildRegistry(
 		if capability.scope == probeDiscover {
 			registry.thoroughPrefix = max(registry.thoroughPrefix, capability.requiredPrefix)
 		}
-	}
-
-	if err := validateMagicIndex(registry.magic); err != nil {
-		return compiledRegistry{}, err
 	}
 
 	if err := validateStructuredProbeCapabilities(&registry); err != nil {

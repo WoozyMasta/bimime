@@ -98,6 +98,12 @@ func BenchmarkAnalyze(b *testing.B) {
 	ktx2Prefix := make([]byte, thoroughPrefixSize)
 	copy(ktx2Prefix, "\xABKTX 20\xBB\r\n\x1A\n")
 
+	blendPrefix := make([]byte, thoroughPrefixSize)
+	copy(blendPrefix, "BLENDER17-01v0500")
+
+	fbxPrefix := make([]byte, thoroughPrefixSize)
+	copy(fbxPrefix, "Kaydara FBX Binary  \x00\x1A\x00")
+
 	testCases := []struct {
 		label   string
 		name    string
@@ -159,6 +165,18 @@ func BenchmarkAnalyze(b *testing.B) {
 			label:   "ThoroughKTX2",
 			name:    "texture.ktx2",
 			prefix:  ktx2Prefix,
+			profile: ProfileThorough,
+		},
+		{
+			label:   "ThoroughBlend",
+			name:    "scene.blend",
+			prefix:  blendPrefix,
+			profile: ProfileThorough,
+		},
+		{
+			label:   "ThoroughFBX",
+			name:    "scene.fbx",
+			prefix:  fbxPrefix,
 			profile: ProfileThorough,
 		},
 		{

@@ -38,6 +38,17 @@ func TestProbeContentDetectors(t *testing.T) {
 		{name: "0wzd", data: []byte("0WZD"), want: "bi.wrp.0wzd"},
 		{name: "sequence", data: []byte{0xD3, 'S', 'E', 'Q'}, want: "bi.sequence.seq"},
 		{name: "shader", data: []byte("DXBC\x00\x00"), want: "bi.shader.dxbc"},
+		{name: "GLB 1", data: []byte{'g', 'l', 'T', 'F', 1, 0, 0, 0}, want: "model.glb"},
+		{name: "GLB 2", data: []byte{'g', 'l', 'T', 'F', 2, 0, 0, 0}, want: "model.glb"},
+		{name: "FBX signature", data: []byte("Kaydara FBX Binary  \x00\x1A"), want: "model.fbx"},
+		{name: "FBX little-endian", data: []byte("Kaydara FBX Binary  \x00\x1A\x00"), want: "model.fbx"},
+		{name: "FBX big-endian", data: []byte("Kaydara FBX Binary  \x00\x1A\x01"), want: "model.fbx"},
+		{name: "Blend 64-bit little-endian", data: []byte("BLENDER-v405"), want: "model.blend"},
+		{name: "Blend 64-bit big-endian", data: []byte("BLENDER-V279"), want: "model.blend"},
+		{name: "Blend 32-bit little-endian", data: []byte("BLENDER_v279"), want: "model.blend"},
+		{name: "Blend 32-bit big-endian", data: []byte("BLENDER_V279"), want: "model.blend"},
+		{name: "Blend extended header", data: []byte("BLENDER17-01v0500"), want: "model.blend"},
+		{name: "MDMP", data: []byte{'M', 'D', 'M', 'P', 0x93, 0xA7, 0x15, 0xAB}, want: "application.mdmp"},
 	}
 
 	for _, testCase := range testCases {
@@ -54,6 +65,71 @@ func TestProbeContentDetectors(t *testing.T) {
 				t.Fatalf("Probe content evidence = %q, want %q", result.ByContent, testCase.want)
 			}
 		})
+	}
+}
+
+// TestSceneAndDumpSignatureLookalikes checks incomplete magic and unsupported header markers.
+func TestSceneAndDumpSignatureLookalikes(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		data string
+	}{
+		{name: "GLB text", data: "glTF scene"},
+		{name: "GLB truncated version", data: "glTF\x02\x00\x00"},
+		{name: "GLB unsupported version", data: "glTF\x03\x00\x00\x00"},
+		{name: "FBX text", data: "Kaydara FBX Binary"},
+		{name: "FBX truncated header", data: "Kaydara FBX Binary  \x00"},
+		{name: "FBX corrupted header", data: "Kaydara FBX Binary  \x00\x1B"},
+		{name: "Blender text", data: "BLENDER scene"},
+		{name: "Blender truncated architecture", data: "BLENDER-"},
+		{name: "Blender unsupported byte order", data: "BLENDER-x405"},
+		{name: "Blender unsupported header layout", data: "BLENDER17-02v0500"},
+		{name: "MDMP text", data: "MDMP report"},
+		{name: "MDMP truncated version", data: "MDMP\x93"},
+		{name: "MDMP wrong version", data: "MDMP\x92\xA7"},
+	}
+
+	for _, testCase := range testCases {
+		testCase := testCase
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := Probe("", []byte(testCase.data)); got.Type != UnknownID || got.ByContent != "" {
+				t.Errorf("Probe = %+v, want no content match", got)
+			}
+		})
+	}
+}
+
+// TestOptionalSceneMagicPathEvidence checks path evidence for alternate encodings.
+func TestOptionalSceneMagicPathEvidence(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		path   string
+		prefix string
+		typeID TypeID
+	}{
+		{path: "scene.blend", prefix: "\x1F\x8B\x08", typeID: "model.blend"},
+		{path: "scene.blend", prefix: "\x28\xB5\x2F\xFD", typeID: "model.blend"},
+		{path: "scene.fbx", prefix: "; FBX 7.4.0 project file\nFBXHeaderExtension: {}", typeID: "model.fbx"},
+	}
+
+	for _, testCase := range testCases {
+		prefix := make([]byte, thoroughPrefixSize)
+		copy(prefix, testCase.prefix)
+
+		want := Result{
+			Type:           testCase.typeID,
+			ByPath:         testCase.typeID,
+			Relation:       RelationPathOnly,
+			RequiredPrefix: thoroughPrefixSize,
+		}
+		if got := Probe(testCase.path, prefix); got != want {
+			t.Errorf("Probe(%q, %q) = %+v, want %+v", testCase.path, testCase.prefix, got, want)
+		}
 	}
 }
 
@@ -589,7 +665,7 @@ func TestStructuredProbeCapabilities(t *testing.T) {
 }
 
 // TestRegistryThoroughPrefixExcludesVerifyOnlyProbes
-// checks path-only verifiers do not inflate discovery reads.
+// checks discovery budgets and signature order with path-only verifiers present.
 func TestRegistryThoroughPrefixExcludesVerifyOnlyProbes(t *testing.T) {
 	t.Parallel()
 
@@ -608,7 +684,7 @@ func TestRegistryThoroughPrefixExcludesVerifyOnlyProbes(t *testing.T) {
 			Extensions:  []string{"discovered"},
 			Traits:      TraitBinary,
 		},
-		magic: [][]byte{[]byte("DISCOVER")},
+		magic: [][]byte{[]byte("DISC"), []byte("DISCOVER")},
 	}
 	staticVerifierRecord := registryRecord{
 		typ: Type{
@@ -645,12 +721,17 @@ func TestRegistryThoroughPrefixExcludesVerifyOnlyProbes(t *testing.T) {
 		t.Fatalf("buildRegistry() error = %v", err)
 	}
 
-	if registry.thoroughPrefix != len(discoveryRecord.magic[0]) {
+	if registry.thoroughPrefix != len(discoveryRecord.magic[1]) {
 		t.Fatalf(
 			"thorough prefix = %d, want discovery prefix %d",
 			registry.thoroughPrefix,
-			len(discoveryRecord.magic[0]),
+			len(discoveryRecord.magic[1]),
 		)
+	}
+
+	group := registry.magicByFirstByte['D']
+	if len(group) != 2 || string(group[0].signature) != "DISCOVER" || string(group[1].signature) != "DISC" {
+		t.Fatalf("discovery signatures = %+v, want the longer signature first", group)
 	}
 
 	if got := registry.verifierRequiredPrefix[pathRecord.typ.ID]; got != 32 {
@@ -676,6 +757,10 @@ func TestCompiledVerifierRequiredPrefixes(t *testing.T) {
 		{typeID: "image.edds", want: 148},
 		{typeID: "bi.pbo", want: 21},
 		{typeID: "bi.ebo", want: 0},
+		{typeID: "model.glb", want: 8},
+		{typeID: "model.blend", want: 0},
+		{typeID: "model.fbx", want: 0},
+		{typeID: "application.mdmp", want: 6},
 		{typeID: "bi.package.pak", want: 12},
 		{typeID: "bi.animation.anm", want: 16},
 		{typeID: "bi.config.main.bin", want: 4},

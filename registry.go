@@ -474,6 +474,8 @@ var registryDefinitions = []registryRecord{
 		},
 	},
 	{
+		// Text FBX shares the .fbx extension with the binary format.
+		familyMagicOptional: true,
 		typ: Type{
 			ID:          "model.fbx",
 			MIME:        "model/vnd.autodesk.fbx",
@@ -481,14 +483,27 @@ var registryDefinitions = []registryRecord{
 			Extensions:  []string{"fbx"},
 			Traits:      TraitBinary,
 		},
+		// The fixed binary signature ends before the byte-order marker.
+		magic: [][]byte{[]byte("Kaydara FBX Binary  \x00\x1A")},
 	},
 	{
+		// Native compression can hide the file header in a valid .blend file.
+		familyMagicOptional: true,
 		typ: Type{
 			ID:          "model.blend",
 			MIME:        "application/x-blender",
 			Description: "Blender scene/source file",
 			Extensions:  []string{"blend"},
 			Traits:      TraitBinary | TraitSource,
+		},
+		// Legacy headers encode pointer size and endianness. The extended
+		// header starts with its length, format version, and endianness.
+		magic: [][]byte{
+			[]byte("BLENDER-v"),
+			[]byte("BLENDER-V"),
+			[]byte("BLENDER_v"),
+			[]byte("BLENDER_V"),
+			[]byte("BLENDER17-01v"),
 		},
 	},
 	{
@@ -516,6 +531,11 @@ var registryDefinitions = []registryRecord{
 			Description: "glTF binary scene bundle",
 			Extensions:  []string{"glb"},
 			Traits:      TraitBinary | TraitContainer,
+		},
+		// The GLB magic is followed by the little-endian container version.
+		magic: [][]byte{
+			[]byte("glTF\x01\x00\x00\x00"),
+			[]byte("glTF\x02\x00\x00\x00"),
 		},
 	},
 	{
@@ -1557,6 +1577,8 @@ var registryDefinitions = []registryRecord{
 			Extensions:  []string{"mdmp"},
 			Traits:      TraitBinary,
 		},
+		// The low version word is 0xA793. The high word is implementation-specific.
+		magic: [][]byte{[]byte("MDMP\x93\xA7")},
 	},
 	{
 		typ: Type{

@@ -391,7 +391,7 @@ func detectByMagicRecord(prefix []byte) (registryRecord, ContentSource, bool) {
 		}
 	}
 
-	for _, signature := range builtinRegistry.magic {
+	for _, signature := range builtinRegistry.magicByFirstByte[prefix[0]] {
 		if signature.scope != probeDiscover {
 			continue
 		}
@@ -437,7 +437,7 @@ func detectVerifyRecord(prefix []byte, pathType TypeID) (registryRecord, Content
 		}
 	}
 
-	for _, signature := range builtinRegistry.magic {
+	for _, signature := range builtinRegistry.magicByFirstByte[prefix[0]] {
 		if signature.scope != probeVerify || signature.typeID != string(pathType) ||
 			len(prefix) < len(signature.signature) ||
 			!slices.Equal(prefix[:len(signature.signature)], signature.signature) {
@@ -471,7 +471,7 @@ func detectNormalProbeRecord(prefix []byte, pathType TypeID) (registryRecord, bo
 		return registryRecord{}, false
 	}
 
-	for _, signature := range builtinRegistry.magic {
+	for _, signature := range builtinRegistry.magicByFirstByte[prefix[0]] {
 		if !slices.Contains(capability.contentTypes, TypeID(signature.typeID)) ||
 			len(prefix) < len(signature.signature) ||
 			!slices.Equal(prefix[:len(signature.signature)], signature.signature) {

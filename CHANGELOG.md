@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning][].
 * Recognize `.ebo` archives by extension and retain that type
   when the content has a shared PBO header.
 * Recognize KTX and KTX2 texture containers by extension and file identifier.
+* Recognize GLB, binary FBX, uncompressed Blender files,
+  and MDMP dumps by header signature.
 
 ### Fixed
 

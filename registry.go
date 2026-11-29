@@ -448,6 +448,27 @@ var registryDefinitions = []registryRecord{
 	},
 	{
 		typ: Type{
+			ID:          "text.shader.hlsl",
+			MIME:        "text/x-shader-hlsl",
+			Description: "HLSL shader and effect source text",
+			Extensions:  []string{"hlsl", "hlsli", "fx", "fxh"},
+			Traits:      TraitText | TraitSource,
+		},
+	},
+	{
+		typ: Type{
+			ID:          "text.shader.glsl",
+			MIME:        "text/x-shader-glsl",
+			Description: "GLSL shader source text",
+			Extensions: []string{
+				"glsl", "tesc", "tese", "geom", "comp",
+				"rgen", "rint", "rahit", "rchit", "rmiss", "rcall",
+			},
+			Traits: TraitText | TraitSource,
+		},
+	},
+	{
+		typ: Type{
 			ID:          "image.tga",
 			MIME:        "image/x-tga",
 			Description: "TGA image",

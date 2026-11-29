@@ -138,6 +138,8 @@ func TestRequiredPrefixProfiles(t *testing.T) {
 		{name: "x.bisurf", profile: ProfileNormal, want: 4},
 		{name: "x.png", profile: ProfileNormal, want: 0},
 		{name: "x.sqf", profile: ProfileNormal, want: 0},
+		{name: "x.hlsl", profile: ProfileNormal, want: 0},
+		{name: "x.glsl", profile: ProfileNormal, want: 0},
 		{name: "x.unknown", profile: ProfileNormal, want: 0},
 		{name: "x.png", profile: ProfileThorough, want: thoroughPrefixSize},
 		{name: "x.cfg", profile: ProfileThorough, want: semanticPrefixSize},

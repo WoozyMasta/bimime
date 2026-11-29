@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning][].
 * Recognize KTX and KTX2 texture containers by extension and file identifier.
 * Recognize GLB, binary FBX, uncompressed Blender files,
   and MDMP dumps by header signature.
+* Recognize HLSL shader and effect sources and GLSL shader sources by extension.
 
 ### Fixed
 

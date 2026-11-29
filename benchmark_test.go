@@ -126,6 +126,16 @@ func BenchmarkAnalyze(b *testing.B) {
 			profile: ProfileNormal,
 		},
 		{
+			label:   "NormalHLSL",
+			name:    "model.hlsl",
+			profile: ProfileNormal,
+		},
+		{
+			label:   "FastGLSL",
+			name:    "model.glsl",
+			profile: ProfileFast,
+		},
+		{
 			label:   "NormalRefine4B",
 			name:    "model.p3d",
 			prefix:  []byte("ODOL"),

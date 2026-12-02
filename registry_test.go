@@ -133,6 +133,60 @@ func TestOptionalSceneMagicPathEvidence(t *testing.T) {
 	}
 }
 
+// TestEnfusionFORMContent checks the form type and first chunk for navmesh tiles and world data.
+func TestEnfusionFORMContent(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		path   string
+		header string
+		typeID TypeID
+	}{
+		{path: "nav.ntile", header: "FORM\x00\x00\x54\x74NAVDTIHE", typeID: "bi.navmesh.ntile"},
+		{path: "world.wst", header: "FORM\x00\x00\x02\xD3WSTRVERS", typeID: "bi.world.wst"},
+	}
+
+	for _, testCase := range testCases {
+		testCase := testCase
+		t.Run(testCase.path, func(t *testing.T) {
+			t.Parallel()
+
+			prefix := []byte(testCase.header)
+			contentOnly := Result{
+				Type:           testCase.typeID,
+				ByContent:      testCase.typeID,
+				Relation:       RelationContentOnly,
+				ContentSource:  ContentSourceStructure,
+				Flags:          FlagIncomplete,
+				RequiredPrefix: thoroughPrefixSize,
+			}
+
+			if got := Probe("", prefix); got != contentOnly {
+				t.Errorf("Probe without a name = %+v, want %+v", got, contentOnly)
+			}
+
+			confirmed := contentOnly
+			confirmed.ByPath = testCase.typeID
+			confirmed.Relation = RelationConfirmed
+
+			if got := Probe(testCase.path, prefix); got != confirmed {
+				t.Errorf("Probe with matching extension = %+v, want %+v", got, confirmed)
+			}
+
+			prefix[15] = 'X'
+			short := Probe(testCase.path, prefix[:15])
+			full := Probe(testCase.path, prefix)
+
+			if short.ByContent != "" ||
+				short.Has(FlagExpectedContentMissing) ||
+				full.ByContent != "" ||
+				!full.Has(FlagExpectedContentMissing) {
+				t.Errorf("Probe at 15 and 16 bytes = %+v and %+v, want rejection only at 16", short, full)
+			}
+		})
+	}
+}
+
 // TestKTXContentEvidence checks independent KTX identifiers and the verification boundary.
 func TestKTXContentEvidence(t *testing.T) {
 	t.Parallel()
@@ -433,6 +487,9 @@ func TestAnalyzePathMappings(t *testing.T) {
 		{name: "archive.ebo", want: "bi.ebo"},
 		{name: "addons\\archive.EBO", want: "bi.ebo"},
 		{name: "x.jpg", want: "image.jpeg"},
+		{name: "fonts/interface.ETTF", want: "font.ttf"},
+		{name: "worlds/nav.ntile", want: "bi.navmesh.ntile"},
+		{name: "worlds/map.wst", want: "bi.world.wst"},
 		{name: "texture.ktx", want: "image.ktx"},
 		{name: "assets/texture.KTX2", want: "image.ktx2"},
 		{name: "shaders/model.HLSL", want: "text.shader.hlsl"},
@@ -611,6 +668,8 @@ func TestRegistryFormatTraits(t *testing.T) {
 		{typeID: "bi.package.pak", want: TraitBinary | TraitContainer | TraitArchive},
 		{typeID: "bi.audio.snd", want: TraitBinary | TraitAudio | TraitContainer},
 		{typeID: "bi.world.smd", want: TraitBinary | TraitContainer},
+		{typeID: "bi.navmesh.ntile", want: TraitBinary | TraitContainer},
+		{typeID: "bi.world.wst", want: TraitBinary | TraitContainer},
 		{typeID: "image.edds", want: TraitBinary | TraitImage | TraitContainer},
 		{typeID: "image.ktx", want: TraitBinary | TraitImage | TraitContainer},
 		{typeID: "image.ktx2", want: TraitBinary | TraitImage | TraitContainer},

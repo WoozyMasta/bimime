@@ -116,6 +116,8 @@ var builtinStructuredProbeCapabilities = []structuredProbeCapability{
 			{typeID: "bi.font.fnt", verifyPrefix: 12},
 			{typeID: "bi.object.xob", verifyPrefix: 12},
 			{typeID: "bi.animation.anm", verifyPrefix: 16},
+			{typeID: "bi.navmesh.ntile", verifyPrefix: 16},
+			{typeID: "bi.world.wst", verifyPrefix: 16},
 		},
 	},
 	{
@@ -552,6 +554,12 @@ func detectFORMFamilyTypeID(prefix []byte) (string, bool) {
 		if prefix[12] == 'S' && prefix[13] == 'E' && prefix[14] == 'T' {
 			return "bi.animation.anm", true
 		}
+
+	case len(prefix) >= 16 && string(prefix[8:16]) == "NAVDTIHE":
+		return "bi.navmesh.ntile", true
+
+	case len(prefix) >= 16 && string(prefix[8:16]) == "WSTRVERS":
+		return "bi.world.wst", true
 	}
 
 	return "", false

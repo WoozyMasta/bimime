@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning][].
 * Recognize GLB, binary FBX, uncompressed Blender files,
   and MDMP dumps by header signature.
 * Recognize HLSL shader and effect sources and GLSL shader sources by extension.
+* Recognize Enfusion `.ntile` and `.wst` containers
+  by extension and FORM header.
+  Treat `.ettf` as a TrueType font extension.
 
 ### Fixed
 

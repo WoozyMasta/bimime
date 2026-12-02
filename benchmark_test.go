@@ -104,6 +104,9 @@ func BenchmarkAnalyze(b *testing.B) {
 	fbxPrefix := make([]byte, thoroughPrefixSize)
 	copy(fbxPrefix, "Kaydara FBX Binary  \x00\x1A\x00")
 
+	navTilePrefix := make([]byte, thoroughPrefixSize)
+	copy(navTilePrefix, "FORM\x00\x00\x54\x74NAVDTIHE")
+
 	testCases := []struct {
 		label   string
 		name    string
@@ -187,6 +190,12 @@ func BenchmarkAnalyze(b *testing.B) {
 			label:   "ThoroughFBX",
 			name:    "scene.fbx",
 			prefix:  fbxPrefix,
+			profile: ProfileThorough,
+		},
+		{
+			label:   "ThoroughNavTile",
+			name:    "worlds/nav.ntile",
+			prefix:  navTilePrefix,
 			profile: ProfileThorough,
 		},
 		{

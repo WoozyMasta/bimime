@@ -582,7 +582,7 @@ var registryDefinitions = []registryRecord{
 			ID:          "font.ttf",
 			MIME:        "font/ttf",
 			Description: "TrueType font",
-			Extensions:  []string{"ttf"},
+			Extensions:  []string{"ttf", "ettf"},
 			Traits:      TraitBinary,
 		},
 	},
@@ -951,6 +951,15 @@ var registryDefinitions = []registryRecord{
 			Description: "Navmesh instance, likely binary; magic unknown",
 			Extensions:  []string{"nmn"},
 			Traits:      TraitBinary,
+		},
+	},
+	{
+		typ: Type{
+			ID:          "bi.navmesh.ntile",
+			MIME:        "application/x-bohemia-ntile",
+			Description: "Enfusion navigation mesh tile",
+			Extensions:  []string{"ntile"},
+			Traits:      TraitBinary | TraitContainer,
 		},
 	},
 	{
@@ -1408,6 +1417,15 @@ var registryDefinitions = []registryRecord{
 			Description: "World scene definition text",
 			Extensions:  []string{"ent"},
 			Traits:      TraitText,
+		},
+	},
+	{
+		typ: Type{
+			ID:          "bi.world.wst",
+			MIME:        "application/x-bohemia-wst",
+			Description: "Enfusion WSTR world data",
+			Extensions:  []string{"wst"},
+			Traits:      TraitBinary | TraitContainer,
 		},
 	},
 	{

@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning][].
 * Recognize Enfusion `.ntile` and `.wst` containers
   by extension and FORM header.
   Treat `.ettf` as a TrueType font extension.
+* Recognize binary BISIGN framing in `.sig` files in Thorough.
+  Keep Audio Editor as the extension-based fallback.
 
 ### Fixed
 

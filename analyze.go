@@ -128,6 +128,12 @@ func makePlan(name string, profile Profile) analysisPlan {
 			return plan
 		}
 
+		if path.typ.ID == "bi.audio.sig" {
+			plan.requiredPrefix = bisignProbePrefixSize
+
+			return plan
+		}
+
 		plan.verifierPrefix = builtinRegistry.verifierRequiredPrefix[path.typ.ID]
 		plan.requiredPrefix = max(plan.requiredPrefix, plan.verifierPrefix)
 
@@ -158,7 +164,7 @@ func analyzePlanned(plan *analysisPlan, prefix []byte) Result {
 		result.Flags |= FlagIncomplete
 	}
 
-	pathRecord, hasPath := plan.path, plan.hasPath
+	pathRecord, hasPath := &plan.path, plan.hasPath
 	if hasPath {
 		result.ByPath = pathRecord.typ.ID
 		result.Type = pathRecord.typ.ID
@@ -194,7 +200,14 @@ func analyzePlanned(plan *analysisPlan, prefix []byte) Result {
 			result.ContentSource = contentSource
 		}
 
-		resolveEvidence(&result, &pathRecord, hasPath, &contentRecord, hasContent)
+		resolveEvidence(&result, pathRecord, hasPath, &contentRecord, hasContent)
+
+		return result
+	}
+
+	// Only BISIGN can override Audio Editor evidence for the shared .sig suffix.
+	if pathRecord.typ.ID == "bi.audio.sig" {
+		refineSIG(&result, pathRecord, prefix)
 
 		return result
 	}
@@ -222,7 +235,7 @@ func analyzePlanned(plan *analysisPlan, prefix []byte) Result {
 		result.ContentSource = contentSource
 	}
 
-	resolveEvidence(&result, &pathRecord, hasPath, &contentRecord, hasContent)
+	resolveEvidence(&result, pathRecord, hasPath, &contentRecord, hasContent)
 
 	if plan.profile == ProfileThorough && hasPath && !hasContent {
 		if plan.verifierPrefix > 0 && len(prefix) >= plan.verifierPrefix {

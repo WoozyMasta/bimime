@@ -199,6 +199,18 @@ func BenchmarkAnalyze(b *testing.B) {
 			profile: ProfileThorough,
 		},
 		{
+			label:   "ThoroughAudioSIG",
+			name:    "audio/door.sig",
+			prefix:  []byte("AudioSignalResClass { }"),
+			profile: ProfileThorough,
+		},
+		{
+			label:   "ThoroughBinarySIG",
+			name:    "addons/archive.sig",
+			prefix:  makeBISIGNFixture("DayZ", 128, 3),
+			profile: ProfileThorough,
+		},
+		{
 			label:   "ThoroughPattern4K",
 			name:    "vehicle.cfg",
 			prefix:  patternPrefix,

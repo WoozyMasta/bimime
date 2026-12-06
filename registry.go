@@ -603,6 +603,7 @@ var registryDefinitions = []registryRecord{
 			Extensions:  []string{"imageset"},
 			Traits:      TraitText,
 		},
+		// TODO: Use this pattern for path-scoped content detection.
 		contentPatterns: []*regexp.Regexp{regexp.MustCompile(`(?i)\bImageSetClass\b`)},
 	},
 	{
@@ -659,6 +660,7 @@ var registryDefinitions = []registryRecord{
 			Extensions:  []string{"aex"},
 			Traits:      TraitText | TraitSource,
 		},
+		// TODO: Use these patterns for path-scoped content detection.
 		contentPatterns: []*regexp.Regexp{
 			regexp.MustCompile(`(?i)\bAnimSrcExpressionTable\b`),
 			regexp.MustCompile(`(?i)\bAnimSrcSyncTable\b`),
@@ -717,6 +719,7 @@ var registryDefinitions = []registryRecord{
 			Extensions:  []string{"ast"},
 			Traits:      TraitText,
 		},
+		// TODO: Use this pattern for path-scoped content detection.
 		contentPatterns: []*regexp.Regexp{regexp.MustCompile(`(?i)\$animsettemplate\b`)},
 	},
 	{
@@ -727,6 +730,7 @@ var registryDefinitions = []registryRecord{
 			Extensions:  []string{"asi"},
 			Traits:      TraitText,
 		},
+		// TODO: Use this pattern for path-scoped content detection.
 		contentPatterns: []*regexp.Regexp{regexp.MustCompile(`(?i)\$animsetinstance\b`)},
 	},
 	{
@@ -813,6 +817,7 @@ var registryDefinitions = []registryRecord{
 			Extensions:  []string{"emat"},
 			Traits:      TraitText,
 		},
+		// TODO: Use this pattern for path-scoped content detection.
 		contentPatterns: []*regexp.Regexp{regexp.MustCompile(`(?i)\bmaterial\b`)},
 	},
 	{
@@ -832,6 +837,7 @@ var registryDefinitions = []registryRecord{
 			Extensions:  []string{"ptc"},
 			Traits:      TraitText,
 		},
+		// TODO: Use this pattern for path-scoped content detection.
 		contentPatterns: []*regexp.Regexp{regexp.MustCompile(`(?i)\bEffectDef\b`)},
 	},
 	{
@@ -1006,6 +1012,7 @@ var registryDefinitions = []registryRecord{
 			Extensions:  []string{"meta"},
 			Traits:      TraitText,
 		},
+		// TODO: Use this pattern for path-scoped content detection.
 		contentPatterns: []*regexp.Regexp{regexp.MustCompile(`(?i)\bMetaFileClass\b`)},
 	},
 	{

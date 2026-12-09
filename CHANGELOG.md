@@ -14,35 +14,34 @@ and this project adheres to [Semantic Versioning][].
 ### Removed
 -->
 
-## Unreleased
+## [0.4.0][] - 2026-12-09
 
 ### Added
 
-* Recognize `.ebo` archives by extension and retain that type
-  when the content has a shared PBO header.
-* Recognize KTX and KTX2 texture containers by extension and file identifier.
-* Recognize GLB, binary FBX, uncompressed Blender files,
-  and MDMP dumps by header signature.
-* Recognize HLSL shader and effect sources and GLSL shader sources by extension.
-* Recognize Enfusion `.ntile` and `.wst` containers
-  by extension and FORM header.
-  Treat `.ettf` as a TrueType font extension.
-* Recognize binary BISIGN framing in `.sig` files in Thorough.
-  Keep Audio Editor as the extension-based fallback.
+* Extension support for `.ebo` archives, `.ettf` TrueType fonts,
+  HLSL (`.hlsl`, `.hlsli`, `.fx`, `.fxh`), and GLSL,
+  including compute and ray tracing.
+  EBO keeps its own type when it has a PBO header.
+* Extension and header detection for KTX/KTX2 textures,
+  Enfusion navmesh tiles (`.ntile`), and world data (`.wst`).
+  Header signatures for GLB, binary FBX,
+  uncompressed Blender files, and MDMP dumps.
+* Thorough distinguishes BISIGN from Audio Editor files sharing `.sig`.
+  The `.sig` prefix budget is 9,258 bytes.
 
 ### Fixed
 
-* Recognize PBO content from the fixed 21-byte properties-entry header,
-  including the leading NUL and the little-endian `Vers` marker.
-* Treat RAP as an optional refinement for `.rvmat` and `.bisurf`,
-  so text variants no longer report missing expected content.
-* Require complete DDS headers for DDS/EDDS content detection
-  and honor the pixel-format FourCC flag
-  when locating EDDS block descriptors in DX10 files.
-* Ignore `CfgModels` inside comments and quoted values.
-  Allow comments between `class` and the declaration name.
+* PBO detection accepts valid `Vers` properties headers.
+* Text `.rvmat` and `.bisurf` keep their extension-based types
+  without a missing-content flag.
+* DDS/EDDS detection requires the full header (128 bytes, or 148 with DX10)
+  and locates legacy EDDS block markers correctly.
+* `CfgModels` detection skips comments and quoted values
+  and accepts comments between `class` and `CfgModels`.
 
-## [0.3.0][] - 2026-04-03
+[0.4.0]: https://github.com/WoozyMasta/bimime/compare/v0.3.0...v0.4.0
+
+## [0.3.0][] - 2026-10-17
 
 ### Added
 
